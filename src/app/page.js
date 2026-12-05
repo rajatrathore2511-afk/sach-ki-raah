@@ -1,69 +1,340 @@
-import Image from "next/image";
+import Link from "next/link";
+import { MapPin, Clock, Sparkles, Newspaper, TrendingUp } from "lucide-react";
+import { connectDB } from "@/lib/mongodb";
+import Article from "@/models/Article";
+import NewsCard from "@/components/NewsCard";
+import ShareButtons from "@/components/ShareButtons";
+import { getCategoryTheme } from "@/lib/categoryTheme";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+const LOCAL_CITIES = ["मंदसौर", "भानपुरा", "इंदौर", "भोपाल", "उज्जैन", "नीमच"];
+
+/**
+ * Dainik Bhaskar Style Two-Tone Headline:
+ * Splits headline at ':' (or first 3 words) and permanently colors the kicker in category color.
+ */
+function BhaskarHeadline({ title, colorClass }) {
+  const colonIndex = title.indexOf(":");
+  if (colonIndex > 0 && colonIndex < title.length - 1) {
+    const kicker = title.slice(0, colonIndex + 1);
+    const rest = title.slice(colonIndex + 1);
+    return (
+      <>
+        <span className={colorClass}>{kicker}</span>
+        <span>{rest}</span>
+      </>
+    );
+  }
+
+  const words = title.split(" ");
+  if (words.length > 4) {
+    const kicker = words.slice(0, 3).join(" ");
+    const rest = " " + words.slice(3).join(" ");
+    return (
+      <>
+        <span className={colorClass}>{kicker}</span>
+        <span>{rest}</span>
+      </>
+    );
+  }
+
+  return <span className={colorClass}>{title}</span>;
+}
+
+export default async function HomePage({ searchParams }) {
+  const resolvedParams = await searchParams;
+  const category = resolvedParams?.category || "all";
+  const city = resolvedParams?.city || "";
+  const search = resolvedParams?.search || "";
+
+  await connectDB();
+
+  const query = {};
+  if (category && category !== "all") {
+    query.category = category;
+  }
+  if (city) {
+    query.city = { $regex: new RegExp(city.trim(), "i") };
+  }
+  if (search) {
+    const regex = new RegExp(search.trim(), "i");
+    query.$or = [{ title: regex }, { summary: regex }, { city: regex }];
+  }
+
+  const rawArticles = await Article.find(query)
+    .sort({ isFeatured: -1, createdAt: -1 })
+    .limit(30)
+    .lean();
+
+  const articles = JSON.parse(JSON.stringify(rawArticles));
+
+  const isDefaultHome = category === "all" && !city && !search;
+  const leadArticle = isDefaultHome && articles.length > 0 ? articles[0] : null;
+  const leftColumnArticles = isDefaultHome ? articles.slice(1, 4) : [];
+  const rightTrendingArticles = isDefaultHome ? articles.slice(0, 6) : [];
+  const remainingArticles = isDefaultHome ? articles.slice(4) : articles;
+
+  const activeTheme = getCategoryTheme(category);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.js
-            </code>{" "}
-            file.
+    <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-6 space-y-7">
+      {/* Local City Quick-Filter Strip */}
+      {(category === "all" || category === "local") && (
+        <section className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs flex items-center gap-2.5 overflow-x-auto">
+          <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-indigo-800 bg-indigo-50 px-3.5 py-1.5 rounded-lg shrink-0">
+            <MapPin className="w-4 h-4" />
+            <span>अपना शहर:</span>
+          </div>
+
+          <Link
+            href="/?category=local"
+            className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold border transition shrink-0 ${
+              category === "local" && !city
+                ? "bg-indigo-700 text-white border-indigo-700"
+                : "bg-slate-50 text-slate-700 border-slate-200 hover:border-indigo-600"
+            }`}
+          >
+            सभी शहर
+          </Link>
+
+          {LOCAL_CITIES.map((cityName) => {
+            const isActive = city === cityName;
+            return (
+              <Link
+                key={cityName}
+                href={`/?category=local&city=${encodeURIComponent(cityName)}`}
+                className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold border transition shrink-0 ${
+                  isActive
+                    ? "bg-indigo-700 text-white border-indigo-700"
+                    : "bg-slate-50 text-slate-700 border-slate-200 hover:border-indigo-600"
+                }`}
+              >
+                {cityName}
+              </Link>
+            );
+          })}
+        </section>
+      )}
+
+      {/* Filtered / Category Header Banner */}
+      {!isDefaultHome && (
+        <div
+          className={`bg-white border border-slate-200 ${activeTheme.borderLeft} rounded-xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-2 shadow-2xs`}
+        >
+          <h1 className={`text-2xl sm:text-3xl font-black ${activeTheme.text}`}>
+            {search
+              ? `"${search}" के लिए खोज परिणाम`
+              : city
+              ? `${city} की ताज़ा खबरें`
+              : `${activeTheme.label} — प्रमुख समाचार`}
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            href="/"
+            className="text-xs sm:text-sm font-bold text-slate-700 hover:text-red-700 bg-slate-100 px-3.5 py-2 rounded-lg transition"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            ← मुख्य पृष्ठ पर जाएं
+          </Link>
         </div>
-      </main>
+      )}
+
+      {/* Dainik Bhaskar Style Newspaper Grid */}
+      {leadArticle && (
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left Column (3 Cols - renders when 2+ articles exist, else Lead expands cleanly) */}
+          {leftColumnArticles.length > 0 && (
+            <div className="lg:col-span-3 space-y-4 order-2 lg:order-1">
+              <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-4">
+                <div className="flex items-center gap-2 border-b-2 border-red-700 pb-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-red-700"></span>
+                  <h2 className="text-base font-black text-red-700 tracking-wide">
+                    बड़ी खबरें
+                  </h2>
+                </div>
+
+                <div className="divide-y divide-slate-100 space-y-4">
+                  {leftColumnArticles.map((item) => {
+                    const itemTheme = getCategoryTheme(item.category);
+                    return (
+                      <article key={item._id} className="pt-4 first:pt-0">
+                        <Link
+                          href={`/news/${item.slug}`}
+                          className="block aspect-video rounded-lg overflow-hidden bg-slate-100 mb-2.5"
+                        >
+                          <img
+                            src={item.featuredImage}
+                            alt={item.title}
+                            className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                          />
+                        </Link>
+                        <span
+                          className={`text-xs font-extrabold ${itemTheme.text}`}
+                        >
+                          {item.city || itemTheme.label}
+                        </span>
+                        <Link href={`/news/${item.slug}`}>
+                          <h3 className="text-base font-extrabold text-slate-900 leading-snug line-clamp-2 mt-1">
+                            <BhaskarHeadline
+                              title={item.title}
+                              colorClass={itemTheme.text}
+                            />
+                          </h3>
+                        </Link>
+                      </article>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Center Lead Story (Expands to 8 cols if <2 articles, 6 cols when 3-column is active) */}
+          <div
+            className={`${
+              leftColumnArticles.length > 0 ? "lg:col-span-6" : "lg:col-span-8"
+            } order-1 lg:order-2`}
+          >
+            {(() => {
+              const leadTheme = getCategoryTheme(leadArticle.category);
+              return (
+                <article
+                  className={`bg-white rounded-xl border border-slate-200 ${leadTheme.borderTop} overflow-hidden shadow-sm`}
+                >
+                  <Link
+                    href={`/news/${leadArticle.slug}`}
+                    className="block relative aspect-video overflow-hidden bg-slate-100"
+                  >
+                    <img
+                      src={leadArticle.featuredImage}
+                      alt={leadArticle.title}
+                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                    />
+                    <span
+                      className={`absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 ${leadTheme.badgeBg} text-white text-xs sm:text-sm font-extrabold px-3.5 py-1 rounded shadow`}
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      प्रमुख खबर • {leadTheme.label}
+                    </span>
+                  </Link>
+
+                  <div className="p-5 sm:p-6">
+                    {leadArticle.city && (
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-indigo-800 bg-indigo-50 px-2.5 py-0.5 rounded mb-2">
+                        <MapPin className="w-3.5 h-3.5" />
+                        {leadArticle.city}
+                      </span>
+                    )}
+
+                    <Link href={`/news/${leadArticle.slug}`}>
+                      <h1 className="text-2xl sm:text-[32px] font-black text-slate-900 leading-tight">
+                        <BhaskarHeadline
+                          title={leadArticle.title}
+                          colorClass={leadTheme.text}
+                        />
+                      </h1>
+                    </Link>
+
+                    <p className="mt-3 text-slate-600 text-base sm:text-lg leading-relaxed line-clamp-3">
+                      {leadArticle.summary}
+                    </p>
+
+                    <div className="mt-5 pt-3.5 border-t border-slate-100 flex items-center justify-between">
+                      <span className="text-xs sm:text-sm font-semibold text-slate-500 flex items-center gap-1.5">
+                        <Clock className="w-4 h-4" />
+                        {leadArticle.author || "सच की राह ब्यूरो"}
+                      </span>
+                      <ShareButtons
+                        title={leadArticle.title}
+                        slug={leadArticle.slug}
+                        compact
+                      />
+                    </div>
+                  </div>
+                </article>
+              );
+            })()}
+          </div>
+
+          {/* Right Column: Top Bulletins */}
+          <div
+            className={`${
+              leftColumnArticles.length > 0 ? "lg:col-span-3" : "lg:col-span-4"
+            } order-3`}
+          >
+            <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3">
+              <div className="flex items-center gap-2 border-b-2 border-slate-900 pb-2.5">
+                <TrendingUp className="w-4 h-4 text-red-700" />
+                <h2 className="text-base font-black text-slate-900 tracking-wide">
+                  टॉप बुलेटिन
+                </h2>
+              </div>
+
+              <div className="divide-y divide-slate-100">
+                {rightTrendingArticles.map((item, idx) => {
+                  const t = getCategoryTheme(item.category);
+                  return (
+                    <div
+                      key={item._id}
+                      className="py-3.5 first:pt-1.5 last:pb-1 flex gap-3"
+                    >
+                      <span className="text-xl font-black text-slate-300 leading-none">
+                        {idx + 1}
+                      </span>
+                      <div>
+                        <span
+                          className={`text-xs font-extrabold uppercase ${t.text}`}
+                        >
+                          {t.label}
+                        </span>
+                        <Link href={`/news/${item.slug}`}>
+                          <h3 className="text-sm sm:text-base font-extrabold text-slate-900 leading-snug line-clamp-2 mt-0.5">
+                            <BhaskarHeadline
+                              title={item.title}
+                              colorClass={t.text}
+                            />
+                          </h3>
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Main News Feed Grid */}
+      {remainingArticles.length > 0 ? (
+        <section className="space-y-4">
+          {isDefaultHome && (
+            <div className="flex items-center gap-2 border-b-2 border-slate-200 pb-2.5">
+              <span className="w-2 h-6 bg-red-700 rounded-xs"></span>
+              <h2 className="text-2xl font-black text-slate-900">
+                अन्य ताज़ा खबरें
+              </h2>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {remainingArticles.map((article) => (
+              <NewsCard key={article._id} article={article} />
+            ))}
+          </div>
+        </section>
+      ) : (
+        articles.length === 0 && (
+          <div className="bg-white border border-slate-200 rounded-xl p-12 text-center space-y-3">
+            <Newspaper className="w-12 h-12 text-slate-300 mx-auto" />
+            <h2 className="text-lg font-bold text-slate-800">
+              अभी इस श्रेणी में कोई खबर उपलब्ध नहीं है
+            </h2>
+            <p className="text-sm text-slate-500">
+              Admin Panel से नई खबरें जोड़ें, वे तुरंत यहाँ प्रकाशित हो जाएंगी।
+            </p>
+          </div>
+        )
+      )}
     </div>
   );
 }
