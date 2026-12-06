@@ -376,9 +376,6 @@ export default async function HomePage({ searchParams }) {
             <h2 className="text-lg font-bold text-slate-800">
               अभी इस श्रेणी में कोई खबर उपलब्ध नहीं है
             </h2>
-            <p className="text-sm text-slate-500">
-              Admin Panel से नई खबरें जोड़ें, वे तुरंत यहाँ प्रकाशित हो जाएंगी।
-            </p>
           </div>
         )
       )}

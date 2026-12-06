@@ -14,7 +14,7 @@ export default function ContactPage() {
           यदि आपके पास कोई समाचार सुझाव (News Tip), प्रेस विज्ञप्ति, विज्ञापन संबंधी पूछताछ या किसी खबर में सुधार के लिए प्रतिक्रिया है, तो आप हमसे सीधे संपर्क कर सकते हैं:
         </p>
         <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-2 text-sm">
-          <p><strong>संपादकीय कार्यालय:</strong> भानपुरा, जिला मंदसौर, मध्य प्रदेश (भारत)</p>
+          <p><strong>संपादकीय कार्यालय:</strong>मध्य प्रदेश (भारत)</p>
           <p><strong>ईमेल (Editorial & Support):</strong> contact@sachkiraah.in</p>
           <p><strong>वेबसाइट:</strong> https://sachkiraah.in</p>
         </div>
