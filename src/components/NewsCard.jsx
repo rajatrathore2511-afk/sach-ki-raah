@@ -20,14 +20,26 @@ export default function NewsCard({ article }) {
       <div>
         <Link
           href={`/news/${article.slug}`}
-          className="block relative aspect-video overflow-hidden bg-slate-100"
+          className="block relative aspect-video overflow-hidden bg-slate-900"
         >
-          <img
-            src={article.featuredImage}
-            alt={cleanTitle}
-            loading="lazy"
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-          />
+          {article.featuredImage ? (
+            <img
+              src={article.featuredImage}
+              alt={cleanTitle}
+              loading="lazy"
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            />
+          ) : (
+            <div className="w-full h-full bg-gradient-to-br from-slate-900 via-slate-800 to-red-950 flex flex-col items-center justify-center p-4 text-center">
+              <span className="text-amber-400 font-black text-lg sm:text-xl tracking-wide">
+                सच की राह
+              </span>
+              <span className="text-stone-300 text-xs font-semibold mt-1">
+                {article.city || theme.label} • ताज़ा समाचार
+              </span>
+            </div>
+          )}
+
           <span
             className={`absolute top-3 left-3 ${theme.badgeBg} text-white text-xs font-extrabold px-2.5 py-0.5 rounded shadow`}
           >

@@ -19,7 +19,7 @@ function formatCleanTitle(title = "") {
 }
 
 function optimizeCloudinaryUrl(url = "") {
-  if (url.includes("res.cloudinary.com") && url.includes("/upload/")) {
+  if (url && url.includes("res.cloudinary.com") && url.includes("/upload/")) {
     return url.replace("/upload/", "/upload/f_auto,q_auto,w_1200/");
   }
   return url;
@@ -185,12 +185,12 @@ function SingleArticleBlock({ article, isFirst = false, onVisible }) {
           <ShareButtons title={article.title} slug={article.slug} />
         </div>
 
-        {/* Featured Video OR Full Uncropped Featured Image */}
+        {/* Featured Video OR Full Uncropped Featured Image (Hidden if neither exists) */}
         {article.featuredVideo ? (
           <figure className="mt-6 rounded-xl overflow-hidden bg-black border border-slate-200">
             <video
               src={article.featuredVideo}
-              poster={optimizedHeroImg}
+              poster={optimizedHeroImg || undefined}
               controls
               playsInline
               preload="metadata"
@@ -202,7 +202,7 @@ function SingleArticleBlock({ article, isFirst = false, onVisible }) {
               </figcaption>
             )}
           </figure>
-        ) : (
+        ) : article.featuredImage ? (
           <figure className="mt-6 rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
             <div className="relative flex items-center justify-center overflow-hidden">
               <img
@@ -223,7 +223,7 @@ function SingleArticleBlock({ article, isFirst = false, onVisible }) {
               </figcaption>
             )}
           </figure>
-        )}
+        ) : null}
 
         <RichArticleBody
           content={article.content}
@@ -383,14 +383,22 @@ export default function InfiniteArticleReader({
 
                       <Link
                         href={`/news/${item.slug}`}
-                        className="w-28 sm:w-36 aspect-video rounded-lg overflow-hidden bg-slate-100 shrink-0 border border-stone-200"
+                        className="w-28 sm:w-36 aspect-video rounded-lg overflow-hidden bg-slate-900 shrink-0 border border-stone-200"
                       >
-                        <img
-                          src={optimizeCloudinaryUrl(item.featuredImage)}
-                          alt={item.title}
-                          loading="lazy"
-                          className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-                        />
+                        {item.featuredImage ? (
+                          <img
+                            src={optimizeCloudinaryUrl(item.featuredImage)}
+                            alt={item.title}
+                            loading="lazy"
+                            className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-slate-900 to-red-950 flex items-center justify-center p-2 text-center">
+                            <span className="text-amber-400 font-black text-xs">
+                              सच की राह
+                            </span>
+                          </div>
+                        )}
                       </Link>
                     </article>
                   );

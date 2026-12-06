@@ -634,11 +634,22 @@ export default function AdminDashboardClient({ initialArticles = [] }) {
               </div>
             </div>
 
-            {/* Featured Image Upload */}
+            {/* Featured Image Upload (Optional) */}
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
-              <label className="block text-xs font-bold text-slate-700">
-                मुख्य फोटो (Featured Image) *
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-bold text-slate-700">
+                  मुख्य फोटो (Featured Image — वैकल्पिक / Optional)
+                </label>
+                {featuredImage && (
+                  <button
+                    type="button"
+                    onClick={() => setFeaturedImage("")}
+                    className="text-xs font-bold text-red-600 hover:underline"
+                  >
+                    फोटो हटाएं
+                  </button>
+                )}
+              </div>
 
               <div className="flex flex-wrap items-center gap-3">
                 <label className="inline-flex items-center gap-2 cursor-pointer bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition">
@@ -661,10 +672,9 @@ export default function AdminDashboardClient({ initialArticles = [] }) {
 
                 <input
                   type="url"
-                  required
                   value={featuredImage}
                   onChange={(e) => setFeaturedImage(e.target.value)}
-                  placeholder="https://res.cloudinary.com/..."
+                  placeholder="https://res.cloudinary.com/... (खाली छोड़ने पर डिफ़ॉल्ट बैनर दिखेगा)"
                   className="flex-1 min-w-[180px] px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:border-red-600 focus:outline-none"
                 />
               </div>

@@ -18,6 +18,7 @@ export async function generateMetadata({ params }) {
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://sachkiraah.in";
   const url = `${siteUrl}/news/${encodeURIComponent(article.slug)}`;
+  const shareImage = article.featuredImage || `${siteUrl}/logo.png`;
 
   return {
     title: article.title,
@@ -36,7 +37,7 @@ export async function generateMetadata({ params }) {
       authors: [article.author || "सच की राह ब्यूरो"],
       images: [
         {
-          url: article.featuredImage,
+          url: shareImage,
           width: 1200,
           height: 675,
           alt: article.title,
@@ -47,7 +48,7 @@ export async function generateMetadata({ params }) {
       card: "summary_large_image",
       title: article.title,
       description: article.summary,
-      images: [article.featuredImage],
+      images: [shareImage],
     },
   };
 }
@@ -70,7 +71,6 @@ export default async function SingleArticlePage({ params }) {
 
   const article = JSON.parse(JSON.stringify(rawArticle));
 
-  // Fetch next 4 stories for Dainik Bhaskar style infinite scroll
   const rawNextStories = await Article.find({
     _id: { $ne: article._id },
   })
@@ -80,7 +80,6 @@ export default async function SingleArticlePage({ params }) {
 
   const nextArticlesQueue = JSON.parse(JSON.stringify(rawNextStories));
 
-  // Fetch trending/more news for sidebar & "खबरें और भी हैं..." section
   const rawTrending = await Article.find({
     _id: { $ne: article._id },
   })
@@ -92,6 +91,7 @@ export default async function SingleArticlePage({ params }) {
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://sachkiraah.in";
   const articleUrl = `${siteUrl}/news/${encodeURIComponent(article.slug)}`;
+  const shareImage = article.featuredImage || `${siteUrl}/logo.png`;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -99,7 +99,7 @@ export default async function SingleArticlePage({ params }) {
     mainEntityOfPage: { "@type": "WebPage", "@id": articleUrl },
     headline: article.title,
     description: article.summary,
-    image: [article.featuredImage],
+    image: [shareImage],
     datePublished: article.createdAt,
     dateModified: article.updatedAt || article.createdAt,
     author: { "@type": "Person", name: article.author || "सच की राह ब्यूरो" },

@@ -36,7 +36,8 @@ const ArticleSchema = new mongoose.Schema(
     },
     featuredImage: {
       type: String,
-      required: [true, "मुख्य फोटो (Featured Image) अनिवार्य है"],
+      default: "",
+      trim: true,
     },
     featuredVideo: {
       type: String,

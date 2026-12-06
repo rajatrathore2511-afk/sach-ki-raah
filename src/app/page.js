@@ -13,7 +13,7 @@ export const revalidate = 60;
  * Optimizes Cloudinary image URLs automatically (WebP/AVIF + auto quality)
  */
 function optimizeCloudinaryUrl(url = "") {
-  if (url.includes("res.cloudinary.com") && url.includes("/upload/")) {
+  if (url && url.includes("res.cloudinary.com") && url.includes("/upload/")) {
     return url.replace("/upload/", "/upload/f_auto,q_auto,w_1200/");
   }
   return url;
@@ -183,14 +183,25 @@ export default async function HomePage({ searchParams }) {
                       <article key={item._id} className="pt-4 first:pt-0">
                         <Link
                           href={`/news/${item.slug}`}
-                          className="block aspect-video rounded-lg overflow-hidden bg-slate-100 mb-2.5"
+                          className="block aspect-video rounded-lg overflow-hidden bg-slate-900 mb-2.5"
                         >
-                          <img
-                            src={optimizeCloudinaryUrl(item.featuredImage)}
-                            alt={item.title}
-                            loading="lazy"
-                            className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-                          />
+                          {item.featuredImage ? (
+                            <img
+                              src={optimizeCloudinaryUrl(item.featuredImage)}
+                              alt={item.title}
+                              loading="lazy"
+                              className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                            />
+                          ) : (
+                            <div className="w-full h-full bg-gradient-to-br from-slate-900 via-slate-800 to-red-950 flex flex-col items-center justify-center p-3 text-center">
+                              <span className="text-amber-400 font-black text-sm tracking-wide">
+                                सच की राह
+                              </span>
+                              <span className="text-stone-300 text-[11px] font-semibold mt-0.5">
+                                {item.city || itemTheme.label}
+                              </span>
+                            </div>
+                          )}
                         </Link>
                         <span
                           className={`text-xs font-extrabold ${itemTheme.text}`}
@@ -229,11 +240,22 @@ export default async function HomePage({ searchParams }) {
                     href={`/news/${leadArticle.slug}`}
                     className="block relative aspect-video overflow-hidden bg-slate-900"
                   >
-                    <img
-                      src={optimizeCloudinaryUrl(leadArticle.featuredImage)}
-                      alt={leadArticle.title}
-                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-                    />
+                    {leadArticle.featuredImage ? (
+                      <img
+                        src={optimizeCloudinaryUrl(leadArticle.featuredImage)}
+                        alt={leadArticle.title}
+                        className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-slate-900 via-slate-800 to-red-950 flex flex-col items-center justify-center p-6 text-center">
+                        <span className="text-amber-400 font-black text-2xl sm:text-3xl tracking-wide">
+                          सच की राह
+                        </span>
+                        <span className="text-stone-300 text-xs sm:text-sm font-semibold mt-1.5">
+                          {leadArticle.city || leadTheme.label} • ताज़ा समाचार
+                        </span>
+                      </div>
+                    )}
                     <span
                       className={`absolute top-3 left-3 inline-flex items-center gap-1.5 ${leadTheme.badgeBg} text-white text-xs sm:text-sm font-extrabold px-3 py-1 rounded shadow`}
                     >

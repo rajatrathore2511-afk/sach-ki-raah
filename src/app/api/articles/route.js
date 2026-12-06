@@ -45,7 +45,7 @@ export async function POST(request) {
       content: body.content,
       category: body.category || "national",
       city: body.city || "",
-      featuredImage: body.featuredImage,
+      featuredImage: body.featuredImage || "",
       featuredVideo: body.featuredVideo || "",
       imageCaption: body.imageCaption || "",
       author: body.author || "सच की राह ब्यूरो",
