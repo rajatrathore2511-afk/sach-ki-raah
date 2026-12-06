@@ -1,12 +1,21 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import BrandLogo from "./BrandLogo";
 
 export default function Footer() {
+  const pathname = usePathname();
+
+  // Hide public footer on Admin CMS pages
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
+
   return (
     <footer className="bg-slate-950 text-stone-200 border-t-4 border-red-700 mt-14">
       <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-12">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
-          {/* Column 1: Brand & About */}
           <div className="md:col-span-5 space-y-4">
             <BrandLogo variant="dark" />
             <p className="text-[15px] leading-relaxed font-medium text-stone-300 max-w-md pt-1">
@@ -17,7 +26,6 @@ export default function Footer() {
             </p>
           </div>
 
-          {/* Column 2: Categories */}
           <div className="md:col-span-4 space-y-4">
             <h3 className="text-lg font-black text-white tracking-wide border-l-4 border-red-600 pl-3">
               प्रमुख श्रेणियां
@@ -66,7 +74,6 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Column 3: Policies & Contact */}
           <div className="md:col-span-3 space-y-4">
             <h3 className="text-lg font-black text-white tracking-wide border-l-4 border-amber-500 pl-3">
               नीतियां एवं संपर्क
@@ -106,7 +113,6 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* Bottom Copyright Bar */}
       <div className="bg-black/40 border-t border-slate-800/80 py-4">
         <div className="max-w-[1380px] mx-auto px-4 sm:px-6 text-center text-sm font-bold text-stone-300 tracking-wide">
           © {new Date().getFullYear()}{" "}

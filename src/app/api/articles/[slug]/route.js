@@ -3,6 +3,75 @@ import { connectDB } from "@/lib/mongodb";
 import Article from "@/models/Article";
 import { verifyAdminRequest } from "@/lib/auth";
 
+export async function PUT(request, { params }) {
+  try {
+    const admin = await verifyAdminRequest();
+    if (!admin) {
+      return NextResponse.json(
+        { success: false, message: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
+    await connectDB();
+    const { slug } = await params;
+    const decodedSlug = decodeURIComponent(slug);
+    const body = await request.json();
+
+    const updateData = {};
+    if (body.title !== undefined) updateData.title = body.title;
+    if (body.summary !== undefined) updateData.summary = body.summary.slice(0, 320);
+    if (body.content !== undefined) updateData.content = body.content;
+    if (body.category !== undefined) updateData.category = body.category;
+    if (body.city !== undefined) updateData.city = body.city;
+    if (body.featuredImage !== undefined) updateData.featuredImage = body.featuredImage;
+    if (body.featuredVideo !== undefined) updateData.featuredVideo = body.featuredVideo;
+    if (body.imageCaption !== undefined) updateData.imageCaption = body.imageCaption;
+    if (body.author !== undefined) updateData.author = body.author;
+    if (body.isBreaking !== undefined) updateData.isBreaking = Boolean(body.isBreaking);
+    if (body.isFeatured !== undefined) updateData.isFeatured = Boolean(body.isFeatured);
+
+    if (body.tags !== undefined) {
+      updateData.tags =
+        typeof body.tags === "string"
+          ? body.tags
+              .split(",")
+              .map((t) => t.trim())
+              .filter(Boolean)
+          : Array.isArray(body.tags)
+          ? body.tags
+          : [];
+    }
+
+    const updated = await Article.findOneAndUpdate(
+      { slug: decodedSlug },
+      { $set: updateData },
+      { returnDocument: "after", runValidators: true }
+    ).lean();
+
+    if (!updated) {
+      return NextResponse.json(
+        { success: false, message: "खबर नहीं मिली" },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      article: JSON.parse(JSON.stringify(updated)),
+    });
+  } catch (error) {
+    console.error("Article Update Error:", error);
+    return NextResponse.json(
+      {
+        success: false,
+        message: error?.message || "खबर अपडेट करने में त्रुटि हुई",
+      },
+      { status: 500 }
+    );
+  }
+}
+
 export async function DELETE(request, { params }) {
   try {
     const admin = await verifyAdminRequest();

@@ -6,7 +6,6 @@ import {
   Calendar,
   User,
   MapPin,
-  Eye,
   ChevronRight,
   ChevronDown,
   TrendingUp,
@@ -15,9 +14,17 @@ import ShareButtons from "./ShareButtons";
 import AdSlot from "./AdSlot";
 import { getCategoryTheme } from "@/lib/categoryTheme";
 
-/**
- * Renders article paragraphs and converts [IMAGE: url | caption] tags into Dainik Bhaskar style photo blocks
- */
+function formatCleanTitle(title = "") {
+  return title.replace(/[:：\s]+$/, "");
+}
+
+function optimizeCloudinaryUrl(url = "") {
+  if (url.includes("res.cloudinary.com") && url.includes("/upload/")) {
+    return url.replace("/upload/", "/upload/f_auto,q_auto,w_1200/");
+  }
+  return url;
+}
+
 function RichArticleBody({ content, adSlotId }) {
   const blocks = content
     .split(/\n+/)
@@ -25,26 +32,55 @@ function RichArticleBody({ content, adSlotId }) {
     .filter(Boolean);
 
   return (
-    <div className="mt-7 space-y-5 text-slate-800 text-[17px] sm:text-[18.5px] leading-[1.9]">
+    <div className="mt-7 space-y-5 text-slate-800 text-[17.5px] sm:text-[19px] leading-[1.9]">
       {blocks.map((block, idx) => {
-        const imageMatch = block.match(/^\[IMAGE:\s*([^|\]]+?)(?:\s*\|\s*([^\]]+))?\]$/i);
+        const imageMatch = block.match(
+          /^\[IMAGE:\s*([^|\]]+?)(?:\s*\|\s*([^\]]+))?\]$/i
+        );
+        const videoMatch = block.match(
+          /^\[VIDEO:\s*([^|\]]+?)(?:\s*\|\s*([^\]]+))?\]$/i
+        );
 
         if (imageMatch) {
-          const imgUrl = imageMatch[1].trim();
+          const imgUrl = optimizeCloudinaryUrl(imageMatch[1].trim());
           const caption = imageMatch[2]?.trim();
           return (
             <figure
               key={idx}
-              className="my-6 rounded-xl overflow-hidden bg-stone-50 border border-stone-200 shadow-2xs"
+              className="my-6 rounded-xl overflow-hidden bg-slate-900 border border-stone-200 shadow-2xs"
             >
               <img
                 src={imgUrl}
                 alt={caption || "समाचार फोटो"}
                 loading="lazy"
-                className="w-full max-h-[500px] object-cover"
+                className="w-full max-h-[560px] object-contain mx-auto"
               />
               {caption && (
-                <figcaption className="px-4 py-2 text-center text-xs sm:text-sm font-semibold text-slate-600 bg-stone-100/80 border-t border-stone-200">
+                <figcaption className="px-4 py-2 text-center text-xs sm:text-sm font-semibold text-slate-600 bg-stone-100 border-t border-stone-200">
+                  {caption}
+                </figcaption>
+              )}
+            </figure>
+          );
+        }
+
+        if (videoMatch) {
+          const videoUrl = videoMatch[1].trim();
+          const caption = videoMatch[2]?.trim();
+          return (
+            <figure
+              key={idx}
+              className="my-6 rounded-xl overflow-hidden bg-black border border-stone-200 shadow-2xs"
+            >
+              <video
+                src={videoUrl}
+                controls
+                playsInline
+                preload="metadata"
+                className="w-full max-h-[540px] bg-black"
+              />
+              {caption && (
+                <figcaption className="px-4 py-2 text-center text-xs sm:text-sm font-semibold text-slate-600 bg-stone-100 border-t border-stone-200">
                   {caption}
                 </figcaption>
               )}
@@ -55,7 +91,6 @@ function RichArticleBody({ content, adSlotId }) {
         return (
           <div key={idx}>
             <p>{block}</p>
-            {/* Insert In-Article Ad after every 3rd paragraph */}
             {(idx + 1) % 3 === 0 && idx < blocks.length - 1 && (
               <AdSlot
                 slotId={adSlotId}
@@ -74,6 +109,7 @@ function RichArticleBody({ content, adSlotId }) {
 function SingleArticleBlock({ article, isFirst = false, onVisible }) {
   const containerRef = useRef(null);
   const theme = getCategoryTheme(article.category);
+  const optimizedHeroImg = optimizeCloudinaryUrl(article.featuredImage);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -101,7 +137,10 @@ function SingleArticleBlock({ article, isFirst = false, onVisible }) {
   }).format(new Date(article.createdAt));
 
   return (
-    <section ref={containerRef} className={!isFirst ? "mt-12 pt-8 border-t-4 border-red-700" : ""}>
+    <section
+      ref={containerRef}
+      className={!isFirst ? "mt-12 pt-8 border-t-4 border-red-700" : ""}
+    >
       {!isFirst && (
         <div className="mb-4 inline-flex items-center gap-2 bg-red-700 text-white text-xs font-extrabold px-3.5 py-1 rounded-full shadow-xs">
           <span>अगली बड़ी खबर</span>
@@ -110,7 +149,7 @@ function SingleArticleBlock({ article, isFirst = false, onVisible }) {
       )}
 
       <div
-        className={`bg-white rounded-xl border border-stone-200 ${theme.borderTop} p-5 sm:p-8 shadow-xs`}
+        className={`bg-white rounded-xl border border-stone-200 ${theme.borderTop} p-4 sm:p-8 shadow-xs`}
       >
         <div className="flex flex-wrap items-center gap-2 mb-3">
           <span
@@ -126,15 +165,13 @@ function SingleArticleBlock({ article, isFirst = false, onVisible }) {
           )}
         </div>
 
-        {/* Colored Kicker + Bold Headline */}
-        <h1 className="text-2xl sm:text-[34px] font-black text-slate-900 leading-tight">
-          <span className={theme.text}>{article.title}: </span>
+        <h1 className="text-[22px] sm:text-[34px] font-black text-slate-900 leading-snug">
+          <span className={theme.text}>{formatCleanTitle(article.title)}: </span>
           <span>{article.summary}</span>
         </h1>
 
-        {/* Author, Date, Views & Share Row */}
         <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center gap-3.5 text-xs sm:text-[13px] text-slate-500">
             <span className="inline-flex items-center gap-1 font-bold text-slate-800">
               <User className={`w-3.5 h-3.5 ${theme.text}`} />
               {article.author || "सच की राह ब्यूरो"}
@@ -143,36 +180,56 @@ function SingleArticleBlock({ article, isFirst = false, onVisible }) {
               <Calendar className="w-3.5 h-3.5" />
               {formattedDate}
             </span>
-            <span className="inline-flex items-center gap-1">
-              <Eye className="w-3.5 h-3.5" />
-              {article.views || 1} बार पढ़ा गया
-            </span>
           </div>
 
           <ShareButtons title={article.title} slug={article.slug} />
         </div>
 
-        {/* Featured Image */}
-        <figure className="mt-6 rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
-          <img
-            src={article.featuredImage}
-            alt={article.title}
-            className="w-full max-h-[480px] object-cover"
-          />
-          {article.imageCaption && (
-            <figcaption className="px-4 py-2 text-xs font-semibold text-slate-600 bg-stone-50 border-t border-stone-200">
-              {article.imageCaption}
-            </figcaption>
-          )}
-        </figure>
+        {/* Featured Video OR Full Uncropped Featured Image */}
+        {article.featuredVideo ? (
+          <figure className="mt-6 rounded-xl overflow-hidden bg-black border border-slate-200">
+            <video
+              src={article.featuredVideo}
+              poster={optimizedHeroImg}
+              controls
+              playsInline
+              preload="metadata"
+              className="w-full max-h-[540px] bg-black"
+            />
+            {article.imageCaption && (
+              <figcaption className="px-4 py-2 text-xs sm:text-sm font-semibold text-slate-600 bg-stone-50 border-t border-stone-200">
+                {article.imageCaption}
+              </figcaption>
+            )}
+          </figure>
+        ) : (
+          <figure className="mt-6 rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
+            <div className="relative flex items-center justify-center overflow-hidden">
+              <img
+                src={optimizedHeroImg}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover blur-xl opacity-45 scale-110"
+              />
+              <img
+                src={optimizedHeroImg}
+                alt={article.title}
+                className="relative z-10 w-full max-h-[560px] object-contain"
+              />
+            </div>
+            {article.imageCaption && (
+              <figcaption className="px-4 py-2 text-xs sm:text-sm font-semibold text-slate-600 bg-stone-50 border-t border-stone-200">
+                {article.imageCaption}
+              </figcaption>
+            )}
+          </figure>
+        )}
 
-        {/* Full Body with Inline Images & In-Article Ads */}
         <RichArticleBody
           content={article.content}
           adSlotId={process.env.NEXT_PUBLIC_ADSENSE_IN_ARTICLE_SLOT}
         />
 
-        {/* Tags & Share Footer */}
         <div className="mt-8 pt-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4">
           {article.tags?.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -206,7 +263,6 @@ export default function InfiniteArticleReader({
   const [remainingQueue, setRemainingQueue] = useState(nextArticlesQueue);
   const sentinelRef = useRef(null);
 
-  // Automatically load next article when reader reaches bottom of current article
   useEffect(() => {
     const sentinel = sentinelRef.current;
     if (!sentinel || remainingQueue.length === 0) return;
@@ -228,7 +284,6 @@ export default function InfiniteArticleReader({
     return () => observer.disconnect();
   }, [remainingQueue]);
 
-  // Update browser URL & document title seamlessly as user scrolls between stories
   const handleArticleVisible = (art) => {
     if (typeof window !== "undefined") {
       const targetPath = `/news/${art.slug}`;
@@ -242,9 +297,8 @@ export default function InfiniteArticleReader({
   const initialTheme = getCategoryTheme(initialArticle.category);
 
   return (
-    <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-6">
-      {/* Breadcrumb Navigation */}
-      <nav className="flex items-center gap-1.5 text-xs font-bold text-slate-500 mb-4 flex-wrap">
+    <div className="max-w-[1380px] mx-auto px-3 sm:px-6 py-4 sm:py-6">
+      <nav className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-500 mb-4 flex-wrap">
         <Link href="/" className="hover:text-red-700 transition">
           होम
         </Link>
@@ -263,9 +317,7 @@ export default function InfiniteArticleReader({
         )}
       </nav>
 
-      {/* Dainik Bhaskar 3-Column Editorial + AdSense Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Sticky Skyscraper Ad Column (Desktop Only) */}
         <aside className="hidden xl:block xl:col-span-2 sticky top-28">
           <AdSlot
             slotId={process.env.NEXT_PUBLIC_ADSENSE_LEFT_SLOT}
@@ -274,7 +326,6 @@ export default function InfiniteArticleReader({
           />
         </aside>
 
-        {/* Center Main Article & Infinite Scroll Column */}
         <div className="lg:col-span-8 xl:col-span-7">
           {loadedArticles.map((art, index) => (
             <SingleArticleBlock
@@ -285,12 +336,10 @@ export default function InfiniteArticleReader({
             />
           ))}
 
-          {/* Scroll Trigger Sentinel for Next Story */}
           <div ref={sentinelRef} className="h-8" />
 
-          {/* Dainik Bhaskar Style "खबरें और भी हैं..." Horizontal List */}
           {trendingArticles.length > 0 && (
-            <section className="mt-10 bg-white rounded-xl border border-stone-200 p-5 sm:p-6 shadow-xs">
+            <section className="mt-10 bg-white rounded-xl border border-stone-200 p-4 sm:p-6 shadow-xs">
               <h2 className="text-xl font-black text-slate-900 border-b-2 border-stone-200 pb-3 mb-4">
                 खबरें और भी हैं...
               </h2>
@@ -306,7 +355,9 @@ export default function InfiniteArticleReader({
                       <div className="flex-1 min-w-0 space-y-2.5">
                         <Link href={`/news/${item.slug}`} className="block">
                           <h3 className="text-base sm:text-[19px] font-extrabold leading-snug">
-                            <span className={t.text}>{item.title}: </span>
+                            <span className={t.text}>
+                              {formatCleanTitle(item.title)}:{" "}
+                            </span>
                             <span className="text-slate-900 font-bold">
                               {item.summary}
                             </span>
@@ -335,7 +386,7 @@ export default function InfiniteArticleReader({
                         className="w-28 sm:w-36 aspect-video rounded-lg overflow-hidden bg-slate-100 shrink-0 border border-stone-200"
                       >
                         <img
-                          src={item.featuredImage}
+                          src={optimizeCloudinaryUrl(item.featuredImage)}
                           alt={item.title}
                           loading="lazy"
                           className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
@@ -349,7 +400,6 @@ export default function InfiniteArticleReader({
           )}
         </div>
 
-        {/* Right Sticky Sidebar: AdSense Rectangle + Top Bulletins */}
         <aside className="lg:col-span-4 xl:col-span-3 sticky top-28 space-y-6">
           <AdSlot
             slotId={process.env.NEXT_PUBLIC_ADSENSE_RIGHT_SLOT}
@@ -382,8 +432,10 @@ export default function InfiniteArticleReader({
                           {t.label}
                         </span>
                         <Link href={`/news/${item.slug}`}>
-                          <h3 className="text-sm font-extrabold text-slate-900 leading-snug line-clamp-2 mt-0.5">
-                            <span className={t.text}>{item.title}: </span>
+                          <h3 className="text-[15px] font-extrabold text-slate-900 leading-snug line-clamp-2 mt-0.5">
+                            <span className={t.text}>
+                              {formatCleanTitle(item.title)}:{" "}
+                            </span>
                             <span>{item.summary}</span>
                           </h3>
                         </Link>

@@ -41,8 +41,8 @@ export const metadata = {
   },
 };
 
-// Always fetch fresh breaking news on request
-export const dynamic = "force-dynamic";
+// Cache breaking news for 60 seconds for faster page loads
+export const revalidate = 60;
 
 async function getBreakingHeadlines() {
   try {

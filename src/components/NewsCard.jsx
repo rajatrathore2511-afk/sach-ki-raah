@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { MapPin, Clock } from "lucide-react";
+import { MapPin, Clock, Video } from "lucide-react";
 import ShareButtons from "./ShareButtons";
 import { getCategoryTheme } from "@/lib/categoryTheme";
 
 export default function NewsCard({ article }) {
   const theme = getCategoryTheme(article.category);
+  const cleanTitle = (article.title || "").replace(/[:：\s]+$/, "");
 
   const formattedDate = new Intl.DateTimeFormat("hi-IN", {
     day: "numeric",
@@ -23,7 +24,7 @@ export default function NewsCard({ article }) {
         >
           <img
             src={article.featuredImage}
-            alt={article.title}
+            alt={cleanTitle}
             loading="lazy"
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
@@ -32,6 +33,13 @@ export default function NewsCard({ article }) {
           >
             {theme.label}
           </span>
+
+          {article.featuredVideo && (
+            <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 bg-black/80 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow">
+              <Video className="w-3.5 h-3.5 text-red-400" />
+              <span>वीडियो</span>
+            </span>
+          )}
         </Link>
 
         <div className="p-4 sm:p-5">
@@ -42,10 +50,9 @@ export default function NewsCard({ article }) {
             </div>
           )}
 
-          {/* Dainik Bhaskar Style: Colored Title + Black Summary */}
           <Link href={`/news/${article.slug}`} className="block">
-            <h3 className="text-[17px] sm:text-[19px] font-extrabold leading-snug line-clamp-3">
-              <span className={theme.text}>{article.title}: </span>
+            <h3 className="text-[18px] sm:text-[20px] font-extrabold leading-snug line-clamp-3">
+              <span className={theme.text}>{cleanTitle}: </span>
               <span className="text-slate-900 font-bold">
                 {article.summary}
               </span>
@@ -60,7 +67,7 @@ export default function NewsCard({ article }) {
           <span>{formattedDate}</span>
         </div>
 
-        <ShareButtons title={article.title} slug={article.slug} compact />
+        <ShareButtons title={cleanTitle} slug={article.slug} compact />
       </div>
     </article>
   );

@@ -23,7 +23,7 @@ export async function POST(request) {
 
     if (!file) {
       return NextResponse.json(
-        { success: false, message: "कोई फोटो नहीं चुनी गई" },
+        { success: false, message: "कोई फाइल नहीं चुनी गई" },
         { status: 400 }
       );
     }
@@ -33,7 +33,10 @@ export async function POST(request) {
 
     const result = await new Promise((resolve, reject) => {
       const uploadStream = cloudinary.uploader.upload_stream(
-        { folder: "sach-ki-raah" },
+        {
+          folder: "sach-ki-raah",
+          resource_type: "auto", // Supports both Images and Mobile Videos (MP4/MOV/WebM)
+        },
         (error, result) => {
           if (error) reject(error);
           else resolve(result);
@@ -45,6 +48,7 @@ export async function POST(request) {
     return NextResponse.json({
       success: true,
       url: result.secure_url,
+      resourceType: result.resource_type,
     });
   } catch (error) {
     console.error("Cloudinary Upload Error:", error);

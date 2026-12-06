@@ -34,6 +34,8 @@ export async function POST(request) {
             .split(",")
             .map((t) => t.trim())
             .filter(Boolean)
+        : Array.isArray(body.tags)
+        ? body.tags
         : [];
 
     const article = await Article.create({
@@ -44,6 +46,7 @@ export async function POST(request) {
       category: body.category || "national",
       city: body.city || "",
       featuredImage: body.featuredImage,
+      featuredVideo: body.featuredVideo || "",
       imageCaption: body.imageCaption || "",
       author: body.author || "सच की राह ब्यूरो",
       tags: tagsArray,

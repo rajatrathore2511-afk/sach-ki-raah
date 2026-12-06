@@ -29,7 +29,6 @@ const ArticleSchema = new mongoose.Schema(
       default: "national",
       required: true,
     },
-    // Local news ke liye shahar ka naam (e.g. मंदसौर, भानपुरा, इंदौर, भोपाल)
     city: {
       type: String,
       default: "",
@@ -38,6 +37,11 @@ const ArticleSchema = new mongoose.Schema(
     featuredImage: {
       type: String,
       required: [true, "मुख्य फोटो (Featured Image) अनिवार्य है"],
+    },
+    featuredVideo: {
+      type: String,
+      default: "",
+      trim: true,
     },
     imageCaption: {
       type: String,
@@ -65,11 +69,10 @@ const ArticleSchema = new mongoose.Schema(
     },
   },
   {
-    timestamps: true, // createdAt aur updatedAt automatic add honge
+    timestamps: true,
   }
 );
 
-// Fast search aur category filtering ke liye indexes
 ArticleSchema.index({ category: 1, createdAt: -1 });
 ArticleSchema.index({ city: 1, createdAt: -1 });
 
