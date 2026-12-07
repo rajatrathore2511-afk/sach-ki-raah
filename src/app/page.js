@@ -10,11 +10,11 @@ import { getCategoryTheme } from "@/lib/categoryTheme";
 export const revalidate = 60;
 
 /**
- * Optimizes Cloudinary image URLs automatically (WebP/AVIF + auto quality)
+ * Optimizes Cloudinary image URLs automatically (WebP/AVIF + auto quality + 800px width for fast mobile LCP)
  */
 function optimizeCloudinaryUrl(url = "") {
   if (url && url.includes("res.cloudinary.com") && url.includes("/upload/")) {
-    return url.replace("/upload/", "/upload/f_auto,q_auto,w_1200/");
+    return url.replace("/upload/", "/upload/f_auto,q_auto,w_800/");
   }
   return url;
 }
@@ -71,16 +71,32 @@ export default async function HomePage({ searchParams }) {
   // Run articles query and dynamic cities query in parallel for fast response
   const [rawArticles, rawCities] = await Promise.all([
     Article.find(query)
-      .sort({ isFeatured: -1, createdAt: -1 })
+      .sort({ createdAt: -1 })
       .limit(30)
       .select(
-        "title slug summary category city featuredImage featuredVideo author isBreaking isFeatured createdAt"
+        "title slug summary category city featuredImage featuredVideo author isBreaking isFeatured createdAt updatedAt"
       )
       .lean(),
     Article.distinct("city", { city: { $exists: true, $ne: "" } }),
   ]);
 
-  const articles = JSON.parse(JSON.stringify(rawArticles));
+  const parsedArticles = JSON.parse(JSON.stringify(rawArticles));
+
+  // Lead Story (isFeatured) stays on top ONLY for 24 hours, then automatically moves to normal chronological order
+  const twentyFourHoursAgo = Date.now() - 24 * 60 * 60 * 1000;
+  const activeLeadArticles = [];
+  const normalArticles = [];
+
+  for (const item of parsedArticles) {
+    const itemTime = new Date(item.updatedAt || item.createdAt).getTime();
+    if (item.isFeatured && itemTime >= twentyFourHoursAgo) {
+      activeLeadArticles.push(item);
+    } else {
+      normalArticles.push(item);
+    }
+  }
+
+  const articles = [...activeLeadArticles, ...normalArticles];
 
   // Clean & deduplicate cities automatically from published news
   const availableCities = Array.from(
@@ -244,6 +260,8 @@ export default async function HomePage({ searchParams }) {
                       <img
                         src={optimizeCloudinaryUrl(leadArticle.featuredImage)}
                         alt={leadArticle.title}
+                        fetchPriority="high"
+                        loading="eager"
                         className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
                       />
                     ) : (

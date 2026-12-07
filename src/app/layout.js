@@ -13,6 +13,14 @@ const devanagariFont = Noto_Sans_Devanagari({
 
 export const metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://sachkiraah.in"),
+  icons: {
+    icon: [
+      { url: "/icon.png", type: "image/png", sizes: "192x192" },
+      { url: "/logo.png", type: "image/png", sizes: "512x512" },
+    ],
+    shortcut: ["/icon.png"],
+    apple: [{ url: "/icon.png", sizes: "180x180", type: "image/png" }],
+  },
   title: {
     default: "सच की राह (Sach Ki Raah) | निष्पक्ष हिंदी समाचार, देश, प्रदेश और सरकारी योजनाएं",
     template: "%s | सच की राह",
@@ -33,6 +41,14 @@ export const metadata = {
     type: "website",
     locale: "hi_IN",
     siteName: "सच की राह (Sach Ki Raah)",
+    images: [
+      {
+        url: "/logo.png",
+        width: 512,
+        height: 512,
+        alt: "सच की राह (Sach Ki Raah)",
+      },
+    ],
   },
   robots: {
     index: true,
