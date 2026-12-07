@@ -13,6 +13,9 @@ const devanagariFont = Noto_Sans_Devanagari({
 
 export const metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://sachkiraah.in"),
+  other: {
+    "google-adsense-account": "ca-pub-1991954220892008",
+  },
   icons: {
     icon: [
       { url: "/icon.png", type: "image/png", sizes: "192x192" },
@@ -79,6 +82,13 @@ export default async function RootLayout({ children }) {
 
   return (
     <html lang="hi">
+      <head>
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1991954220892008"
+          crossOrigin="anonymous"
+        ></script>
+      </head>
       <body
         className={`${devanagariFont.className} bg-[#F6F3EC] text-slate-900 antialiased flex flex-col min-h-screen`}
       >
