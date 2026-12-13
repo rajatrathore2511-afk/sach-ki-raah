@@ -6,7 +6,7 @@ import AdminLoginForm from "./AdminLoginForm";
 
 export const metadata = {
   title: "Admin Panel | सच की राह",
-  robots: { index: false, follow: false }, // Prevent Google from indexing /admin
+  robots: { index: false, follow: false }, // Prevent Google from indexing admin panel
 };
 
 export const dynamic = "force-dynamic";
@@ -21,7 +21,6 @@ export default async function AdminPage() {
   await connectDB();
   const rawArticles = await Article.find({})
     .sort({ createdAt: -1 })
-    .limit(50)
     .lean();
 
   const articles = JSON.parse(JSON.stringify(rawArticles));
