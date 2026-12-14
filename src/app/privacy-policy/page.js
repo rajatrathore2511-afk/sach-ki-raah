@@ -42,26 +42,35 @@ export default function PrivacyPolicyPage() {
           </h2>
           <p>
             हमारी वेबसाइट पर बेहतर उपयोगकर्ता अनुभव और प्रासंगिक विज्ञापन दिखाने के लिए
-            थर्ड-पार्टी विज्ञापन नेटवर्क (जैसे <strong>Google AdSense</strong>) कुकीज़
-            और वेब बीकन का उपयोग कर सकते हैं।
+            थर्ड-पार्टी विज्ञापन वेंडर (जैसे <strong>Google AdSense</strong>) कुकीज़
+            और वेब बीकन का उपयोग करते हैं।
           </p>
           <p>
-            Google द्वारा विज्ञापन कुकीज़ (DoubleClick DART Cookie) का उपयोग उसे और
+            Google द्वारा विज्ञापन कुकीज़ (Advertising Cookies) का उपयोग Google और
             उसके भागीदारों को हमारी वेबसाइट या इंटरनेट पर अन्य वेबसाइटों पर पाठकों की
-            यात्रा के आधार पर विज्ञापन दिखाने में सक्षम बनाता है।
+            पिछली यात्राओं के आधार पर प्रासंगिक विज्ञापन दिखाने में सक्षम बनाता है।
           </p>
           <p>
             पाठक{" "}
             <a
-              href="https://adssettings.google.com"
+              href="https://myadcenter.google.com"
               target="_blank"
               rel="noopener noreferrer"
               className="text-red-700 font-bold underline"
             >
-              Google विज्ञापन सेटिंग्स (Google Ad Settings)
+              Google विज्ञापन सेटिंग्स (My Ad Center)
             </a>{" "}
             पर जाकर व्यक्तिगत विज्ञापनों (Personalized Advertising) से बाहर निकलने
-            (Opt-out) का विकल्प चुन सकते हैं।
+            (Opt-out) का विकल्प चुन सकते हैं। Google द्वारा डेटा के उपयोग की अधिक जानकारी{" "}
+            <a
+              href="https://policies.google.com/technologies/ads"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-red-700 font-bold underline"
+            >
+              Google विज्ञापन और गोपनीयता नीति
+            </a>{" "}
+            पर उपलब्ध है।
           </p>
         </div>
 
