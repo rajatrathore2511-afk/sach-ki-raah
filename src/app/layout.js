@@ -27,7 +27,8 @@ export const metadata = {
     apple: [{ url: "/icon.png", sizes: "180x180", type: "image/png" }],
   },
   title: {
-    default: "सच की राह (Sach Ki Raah) | निष्पक्ष हिंदी समाचार, देश, प्रदेश और सरकारी योजनाएं",
+    default:
+      "सच की राह (Sach Ki Raah) | निष्पक्ष हिंदी समाचार, देश, प्रदेश और सरकारी योजनाएं",
     template: "%s | सच की राह",
   },
   description:
@@ -136,6 +137,19 @@ export default async function RootLayout({ children }) {
           async
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1991954220892008"
           crossOrigin="anonymous"
+        />
+        <script
+          async
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-W2G75XW2"
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              window.dataLayer = window.dataLayer || [];
+              function gtag(){dataLayer.push(arguments);}
+              gtag('js', new Date());
+            `,
+          }}
         />
         <Navbar
           breakingHeadlines={breakingHeadlines}
