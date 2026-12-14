@@ -27,6 +27,10 @@ export async function generateMetadata({ params }) {
       ? article.tags
       : [article.category, article.city, "सच की राह"],
     alternates: { canonical: url },
+    robots:
+      article.status === "draft"
+        ? { index: false, follow: false }
+        : { index: true, follow: true },
     openGraph: {
       title: article.title,
       description: article.summary,
@@ -73,6 +77,7 @@ export default async function SingleArticlePage({ params }) {
 
   const rawNextStories = await Article.find({
     _id: { $ne: article._id },
+    status: { $ne: "draft" },
   })
     .sort({ createdAt: -1 })
     .limit(4)
@@ -82,6 +87,7 @@ export default async function SingleArticlePage({ params }) {
 
   const rawTrending = await Article.find({
     _id: { $ne: article._id },
+    status: { $ne: "draft" },
   })
     .sort({ views: -1, createdAt: -1 })
     .limit(6)
@@ -106,7 +112,7 @@ export default async function SingleArticlePage({ params }) {
     publisher: {
       "@type": "NewsMediaOrganization",
       name: "सच की राह",
-      logo: { "@type": "ImageObject", url: `${siteUrl}/logo.png` },
+      logo: { "@type": "ImageObject", url: `${siteUrl}/icon.png` },
     },
     inLanguage: "hi-IN",
   };

@@ -6,13 +6,13 @@ export const dynamic = "force-dynamic";
 export default async function sitemap() {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://sachkiraah.in";
 
-  // Static core & policy routes
   const staticRoutes = [
     "",
     "/about",
     "/contact",
     "/privacy-policy",
     "/disclaimer",
+    "/terms",
   ].map((route) => ({
     url: `${siteUrl}${route}`,
     lastModified: new Date(),
@@ -22,7 +22,8 @@ export default async function sitemap() {
 
   try {
     await connectDB();
-    const articles = await Article.find({})
+    // Only include published articles in Google sitemap (never drafts)
+    const articles = await Article.find({ status: { $ne: "draft" } })
       .sort({ createdAt: -1 })
       .select("slug updatedAt createdAt")
       .lean();

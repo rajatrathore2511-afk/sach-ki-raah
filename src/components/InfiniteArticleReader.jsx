@@ -9,10 +9,12 @@ import {
   ChevronRight,
   ChevronDown,
   TrendingUp,
+  Radio,
+  Clock,
 } from "lucide-react";
 import ShareButtons from "./ShareButtons";
 import AdSlot from "./AdSlot";
-import { getCategoryTheme } from "@/lib/categoryTheme";
+import { getCategoryTheme, isLiveActive } from "@/lib/categoryTheme";
 
 function formatCleanTitle(title = "") {
   return title.replace(/[:：\s]+$/, "");
@@ -25,6 +27,64 @@ function optimizeCloudinaryUrl(url = "") {
   return url;
 }
 
+/**
+ * Safely renders inline formatting from Admin Toolbox:
+ * **bold**, *italic*, <u>underline</u>, and [clickable text](https://url)
+ */
+function renderFormattedInline(text = "") {
+  const tokenRegex =
+    /(\*\*[^*]+\*\*|\*[^*]+\*|<u>[\s\S]*?<\/u>|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g;
+  const parts = text.split(tokenRegex);
+
+  return parts.map((part, i) => {
+    if (!part) return null;
+
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={i} className="font-extrabold text-slate-950">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+
+    if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
+      return (
+        <em key={i} className="italic text-slate-900">
+          {part.slice(1, -1)}
+        </em>
+      );
+    }
+
+    if (part.startsWith("<u>") && part.endsWith("</u>") && part.length > 7) {
+      return (
+        <u
+          key={i}
+          className="underline decoration-red-700/70 decoration-2 underline-offset-4"
+        >
+          {part.slice(3, -4)}
+        </u>
+      );
+    }
+
+    const linkMatch = part.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
+    if (linkMatch) {
+      return (
+        <a
+          key={i}
+          href={linkMatch[2]}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-red-700 font-bold underline decoration-red-700/60 hover:text-red-900 hover:bg-red-50 px-1 rounded transition"
+        >
+          {linkMatch[1]}
+        </a>
+      );
+    }
+
+    return <span key={i}>{part}</span>;
+  });
+}
+
 function RichArticleBody({ content, adSlotId }) {
   const blocks = content
     .split(/\n+/)
@@ -32,7 +92,7 @@ function RichArticleBody({ content, adSlotId }) {
     .filter(Boolean);
 
   return (
-    <div className="mt-7 space-y-5 text-slate-800 text-[17.5px] sm:text-[19px] leading-[1.9]">
+    <div className="mt-7 space-y-5 text-slate-800 text-[17px] sm:text-[19px] leading-[1.9]">
       {blocks.map((block, idx) => {
         const imageMatch = block.match(
           /^\[IMAGE:\s*([^|\]]+?)(?:\s*\|\s*([^\]]+))?\]$/i
@@ -90,7 +150,7 @@ function RichArticleBody({ content, adSlotId }) {
 
         return (
           <div key={idx}>
-            <p>{block}</p>
+            <p>{renderFormattedInline(block)}</p>
             {(idx + 1) % 3 === 0 && idx < blocks.length - 1 && (
               <AdSlot
                 slotId={adSlotId}
@@ -106,10 +166,71 @@ function RichArticleBody({ content, adSlotId }) {
   );
 }
 
+function LiveTimelineSection({ updates = [] }) {
+  if (!Array.isArray(updates) || updates.length === 0) return null;
+
+  const sortedUpdates = [...updates].sort(
+    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+  );
+
+  return (
+    <div className="mt-7 bg-red-50/50 border border-red-200 rounded-xl p-4 sm:p-6">
+      <div className="flex items-center justify-between border-b border-red-200 pb-3 mb-4">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 bg-red-600 text-white text-xs font-black px-2.5 py-1 rounded">
+            <span className="w-2 h-2 rounded-full bg-white animate-ping" />
+            LIVE अपडेट्स
+          </span>
+          <span className="text-xs sm:text-sm font-extrabold text-red-900">
+            पल-पल की जानकारी
+          </span>
+        </div>
+        <span className="text-xs font-bold text-slate-500">
+          कुल अपडेट: {sortedUpdates.length}
+        </span>
+      </div>
+
+      <div className="relative pl-5 border-l-2 border-red-600 space-y-5">
+        {sortedUpdates.map((upd, index) => {
+          const timeStr = new Intl.DateTimeFormat("hi-IN", {
+            hour: "2-digit",
+            minute: "2-digit",
+            day: "numeric",
+            month: "short",
+          }).format(new Date(upd.timestamp));
+
+          return (
+            <div key={upd._id || index} className="relative">
+              <span
+                className={`absolute -left-[25px] top-1 w-3 h-3 rounded-full border-2 border-white ${
+                  index === 0 ? "bg-red-600 ring-4 ring-red-200" : "bg-slate-400"
+                }`}
+              />
+              <div className="flex items-center gap-1.5 text-xs font-extrabold text-red-700 mb-1">
+                <Clock className="w-3.5 h-3.5" />
+                <span>{timeStr}</span>
+                {index === 0 && (
+                  <span className="bg-red-100 text-red-800 text-[10px] px-2 py-0.5 rounded-full">
+                    नवीनतम
+                  </span>
+                )}
+              </div>
+              <p className="text-slate-900 text-[15.5px] sm:text-[17px] font-semibold leading-relaxed bg-white p-3.5 rounded-lg border border-red-100 shadow-2xs">
+                {renderFormattedInline(upd.text)}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function SingleArticleBlock({ article, isFirst = false, onVisible }) {
   const containerRef = useRef(null);
   const theme = getCategoryTheme(article.category);
   const optimizedHeroImg = optimizeCloudinaryUrl(article.featuredImage);
+  const liveNow = isLiveActive(article);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -128,6 +249,27 @@ function SingleArticleBlock({ article, isFirst = false, onVisible }) {
     return () => observer.disconnect();
   }, [article, onVisible]);
 
+  // Automatic Credit-Link when user copies 50+ characters from this article
+  const handleCopyWithCredit = (e) => {
+    try {
+      const selection = window.getSelection();
+      const selectedText = selection ? selection.toString().trim() : "";
+      if (selectedText.length < 50 || !e.clipboardData) return;
+
+      const baseUrl =
+        typeof window !== "undefined"
+          ? window.location.origin
+          : "https://sachkiraah.in";
+      const articleUrl = `${baseUrl}/news/${article.slug}`;
+      const creditText = `${selectedText}\n\nपूरी खबर पढ़ें सच की राह पर:\n${articleUrl}`;
+
+      e.preventDefault();
+      e.clipboardData.setData("text/plain", creditText);
+    } catch {
+      // Fallback to default browser copy if clipboardData is restricted
+    }
+  };
+
   const formattedDate = new Intl.DateTimeFormat("hi-IN", {
     day: "numeric",
     month: "long",
@@ -139,6 +281,7 @@ function SingleArticleBlock({ article, isFirst = false, onVisible }) {
   return (
     <section
       ref={containerRef}
+      onCopy={handleCopyWithCredit}
       className={!isFirst ? "mt-12 pt-8 border-t-4 border-red-700" : ""}
     >
       {!isFirst && (
@@ -152,6 +295,13 @@ function SingleArticleBlock({ article, isFirst = false, onVisible }) {
         className={`bg-white rounded-xl border border-stone-200 ${theme.borderTop} p-4 sm:p-8 shadow-xs`}
       >
         <div className="flex flex-wrap items-center gap-2 mb-3">
+          {liveNow && (
+            <span className="inline-flex items-center gap-1.5 bg-red-600 text-white text-xs font-black px-3 py-1 rounded shadow-2xs">
+              <span className="w-2 h-2 rounded-full bg-white animate-ping" />
+              <Radio className="w-3.5 h-3.5" />
+              LIVE कवरेज
+            </span>
+          )}
           <span
             className={`${theme.badgeBg} text-white text-xs font-extrabold px-3 py-1 rounded`}
           >
@@ -185,7 +335,6 @@ function SingleArticleBlock({ article, isFirst = false, onVisible }) {
           <ShareButtons title={article.title} slug={article.slug} />
         </div>
 
-        {/* Featured Video OR Full Uncropped Featured Image (Hidden if neither exists) */}
         {article.featuredVideo ? (
           <figure className="mt-6 rounded-xl overflow-hidden bg-black border border-slate-200">
             <video
@@ -225,28 +374,20 @@ function SingleArticleBlock({ article, isFirst = false, onVisible }) {
           </figure>
         ) : null}
 
+        {(liveNow || (article.liveUpdates && article.liveUpdates.length > 0)) && (
+          <LiveTimelineSection updates={article.liveUpdates} />
+        )}
+
         <RichArticleBody
           content={article.content}
           adSlotId={process.env.NEXT_PUBLIC_ADSENSE_IN_ARTICLE_SLOT}
         />
 
-        <div className="mt-8 pt-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4">
-          {article.tags?.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-extrabold text-slate-600">टैग्स:</span>
-              {article.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="text-xs font-semibold bg-stone-100 text-slate-700 px-3 py-1 rounded-full border border-stone-200"
-                >
-                  #{tag}
-                </span>
-              ))}
-            </div>
-          ) : (
-            <div />
-          )}
-
+        {/* Clean Bottom Share Bar (No clutter tags) */}
+        <div className="mt-8 pt-5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <span className="text-xs sm:text-sm font-extrabold text-slate-700">
+            इस खबर को शेयर करें:
+          </span>
           <ShareButtons title={article.title} slug={article.slug} />
         </div>
       </div>

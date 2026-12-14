@@ -1,5 +1,13 @@
 import mongoose from "mongoose";
 
+const LiveUpdateSchema = new mongoose.Schema(
+  {
+    text: { type: String, required: true, trim: true },
+    timestamp: { type: Date, default: Date.now },
+  },
+  { _id: true }
+);
+
 const ArticleSchema = new mongoose.Schema(
   {
     title: {
@@ -25,9 +33,15 @@ const ArticleSchema = new mongoose.Schema(
     },
     category: {
       type: String,
-      enum: ["national", "local", "tech", "yojana", "business"],
+      enum: ["national", "local", "education", "yojana", "tech", "business"],
       default: "national",
       required: true,
+    },
+    status: {
+      type: String,
+      enum: ["published", "draft"],
+      default: "published",
+      index: true,
     },
     city: {
       type: String,
@@ -60,9 +74,25 @@ const ArticleSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    breakingExpiresAt: {
+      type: Date,
+      default: null,
+    },
     isFeatured: {
       type: Boolean,
       default: false,
+    },
+    isLive: {
+      type: Boolean,
+      default: false,
+    },
+    liveExpiresAt: {
+      type: Date,
+      default: null,
+    },
+    liveUpdates: {
+      type: [LiveUpdateSchema],
+      default: [],
     },
     views: {
       type: Number,
@@ -74,7 +104,7 @@ const ArticleSchema = new mongoose.Schema(
   }
 );
 
-ArticleSchema.index({ category: 1, createdAt: -1 });
-ArticleSchema.index({ city: 1, createdAt: -1 });
+ArticleSchema.index({ status: 1, category: 1, createdAt: -1 });
+ArticleSchema.index({ status: 1, city: 1, createdAt: -1 });
 
 export default mongoose.models.Article || mongoose.model("Article", ArticleSchema);

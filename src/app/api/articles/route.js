@@ -3,16 +3,34 @@ import { connectDB } from "@/lib/mongodb";
 import Article from "@/models/Article";
 import { verifyAdminRequest } from "@/lib/auth";
 
-function createSlug(title) {
-  const asciiSlug = (title || "")
+function createSlug(title, tagsArray = []) {
+  const englishFromTitle = (title || "")
     .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/[^a-z0-9\s-]/g, " ")
     .trim()
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-");
 
-  const uniqueSuffix = Date.now().toString(36);
-  return asciiSlug ? `${asciiSlug}-${uniqueSuffix}` : `news-${uniqueSuffix}`;
+  const englishFromTags = Array.isArray(tagsArray)
+    ? tagsArray
+        .join(" ")
+        .toLowerCase()
+        .replace(/[^a-z0-9\s-]/g, " ")
+        .trim()
+        .split(/\s+/)
+        .slice(0, 4)
+        .join("-")
+    : "";
+
+  const baseSlug =
+    englishFromTitle.length >= 4
+      ? englishFromTitle
+      : englishFromTags.length >= 3
+      ? englishFromTags
+      : "news";
+
+  const uniqueSuffix = Date.now().toString(36).slice(-5);
+  return `${baseSlug}-${uniqueSuffix}`;
 }
 
 export async function POST(request) {
@@ -38,20 +56,47 @@ export async function POST(request) {
         ? body.tags
         : [];
 
+    const now = new Date();
+    const isBreaking = Boolean(body.isBreaking);
+    const breakingExpiresAt = isBreaking
+      ? new Date(now.getTime() + 24 * 60 * 60 * 1000)
+      : null;
+
+    const isLive = Boolean(body.isLive);
+    const liveHours =
+      Number(body.liveDurationHours) > 0 ? Number(body.liveDurationHours) : 6;
+    const liveExpiresAt = isLive
+      ? new Date(now.getTime() + liveHours * 60 * 60 * 1000)
+      : null;
+
+    const liveUpdates = Array.isArray(body.liveUpdates)
+      ? body.liveUpdates
+          .filter((u) => u && typeof u.text === "string" && u.text.trim())
+          .map((u) => ({
+            text: u.text.trim(),
+            timestamp: u.timestamp ? new Date(u.timestamp) : now,
+          }))
+      : [];
+
     const article = await Article.create({
       title: body.title,
-      slug: createSlug(body.title),
+      slug: createSlug(body.title, tagsArray),
       summary: body.summary?.slice(0, 320),
       content: body.content,
       category: body.category || "national",
+      status: body.status === "draft" ? "draft" : "published",
       city: body.city || "",
       featuredImage: body.featuredImage || "",
       featuredVideo: body.featuredVideo || "",
       imageCaption: body.imageCaption || "",
       author: body.author || "सच की राह ब्यूरो",
       tags: tagsArray,
-      isBreaking: Boolean(body.isBreaking),
+      isBreaking,
+      breakingExpiresAt,
       isFeatured: Boolean(body.isFeatured),
+      isLive,
+      liveExpiresAt,
+      liveUpdates,
     });
 
     return NextResponse.json({

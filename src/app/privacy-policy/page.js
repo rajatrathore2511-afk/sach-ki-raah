@@ -1,25 +1,91 @@
 export const metadata = {
   title: "गोपनीयता नीति (Privacy Policy)",
-  description: "सच की राह (sachkiraah.in) की गोपनीयता नीति और कुकीज़ की जानकारी।",
+  description:
+    "सच की राह (sachkiraah.in) की गोपनीयता नीति, कुकीज़, डेटा सुरक्षा और Google AdSense विज्ञापन नीति की जानकारी।",
 };
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="max-w-4xl mx-auto px-4 py-10">
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-10 shadow-sm space-y-5 leading-relaxed text-slate-700">
-        <h1 className="text-3xl font-extrabold text-slate-900 border-b border-slate-200 pb-4">
-          गोपनीयता नीति (Privacy Policy)
-        </h1>
+    <div className="max-w-4xl mx-auto px-4 py-8 sm:py-10">
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-10 shadow-sm space-y-6 leading-relaxed text-slate-700 text-[16px] sm:text-[17px]">
+        <div className="border-b border-slate-200 pb-4">
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900">
+            गोपनीयता नीति (Privacy Policy)
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            अंतिम अपडेट: दिसंबर 2026
+          </p>
+        </div>
+
         <p>
-          <strong>सच की राह (sachkiraah.in)</strong> पर अपने पाठकों की गोपनीयता हमारे लिए सर्वोच्च प्राथमिकता है। यह दस्तावेज़ बताता है कि हम किस प्रकार की जानकारी एकत्र करते हैं और उसका उपयोग कैसे करते हैं।
+          <strong>सच की राह (sachkiraah.in)</strong> पर अपने पाठकों की गोपनीयता हमारे
+          लिए सर्वोच्च प्राथमिकता है। यह गोपनीयता नीति बताती है कि जब आप हमारी वेबसाइट
+          पर आते हैं, तो किस प्रकार की जानकारी एकत्र की जाती है और उसका उपयोग कैसे किया
+          जाता है।
         </p>
-        <h2 className="text-xl font-bold text-slate-900">कुकीज़ और Google AdSense</h2>
-        <p>
-          हमारी वेबसाइट पर बेहतर अनुभव और विज्ञापन दिखाने के लिए थर्ड-पार्टी वेंडर्स (जैसे Google AdSense) कुकीज़ का उपयोग कर सकते हैं। Google की विज्ञापन कुकीज़ उसे और उसके भागीदारों को उपयोगकर्ताओं की हमारी साइट या इंटरनेट पर अन्य साइटों की यात्राओं के आधार पर विज्ञापन दिखाने में सक्षम बनाती हैं।
-        </p>
-        <p>
-          पाठक Google विज्ञापन सेटिंग्स पर जाकर व्यक्तिगत विज्ञापनों (Personalized Advertising) से बाहर निकलने का विकल्प चुन सकते हैं।
-        </p>
+
+        <div className="space-y-2">
+          <h2 className="text-xl font-extrabold text-slate-900">
+            1. लॉग फाइलें और सामान्य डेटा
+          </h2>
+          <p>
+            अन्य मानक समाचार वेबसाइटों की तरह, हम भी वेबसाइट के प्रदर्शन, सुरक्षा और
+            पाठक रुचि को समझने के लिए लॉग फाइलों का उपयोग करते हैं। इनमें इंटरनेट प्रोटोकॉल
+            (IP) पता, ब्राउज़र का प्रकार, इंटरनेट सेवा प्रदाता (ISP), दिनांक/समय और
+            देखे गए पृष्ठों की संख्या जैसी गैर-व्यक्तिगत जानकारी शामिल हो सकती है।
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <h2 className="text-xl font-extrabold text-slate-900">
+            2. कुकीज़ और Google AdSense विज्ञापन
+          </h2>
+          <p>
+            हमारी वेबसाइट पर बेहतर उपयोगकर्ता अनुभव और प्रासंगिक विज्ञापन दिखाने के लिए
+            थर्ड-पार्टी विज्ञापन नेटवर्क (जैसे <strong>Google AdSense</strong>) कुकीज़
+            और वेब बीकन का उपयोग कर सकते हैं।
+          </p>
+          <p>
+            Google द्वारा विज्ञापन कुकीज़ (DoubleClick DART Cookie) का उपयोग उसे और
+            उसके भागीदारों को हमारी वेबसाइट या इंटरनेट पर अन्य वेबसाइटों पर पाठकों की
+            यात्रा के आधार पर विज्ञापन दिखाने में सक्षम बनाता है।
+          </p>
+          <p>
+            पाठक{" "}
+            <a
+              href="https://adssettings.google.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-red-700 font-bold underline"
+            >
+              Google विज्ञापन सेटिंग्स (Google Ad Settings)
+            </a>{" "}
+            पर जाकर व्यक्तिगत विज्ञापनों (Personalized Advertising) से बाहर निकलने
+            (Opt-out) का विकल्प चुन सकते हैं।
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <h2 className="text-xl font-extrabold text-slate-900">
+            3. बाहरी वेबसाइटों के लिंक (Third-Party Links)
+          </h2>
+          <p>
+            हमारे समाचार लेखों में पाठकों की सुविधा के लिए सरकारी पोर्टल या आधिकारिक
+            वेबसाइटों के बाहरी लिंक दिए जा सकते हैं। उन बाहरी वेबसाइटों की गोपनीयता
+            नीतियों या सामग्री पर हमारा कोई नियंत्रण नहीं है।
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <h2 className="text-xl font-extrabold text-slate-900">
+            4. सहमति (Consent)
+          </h2>
+          <p>
+            हमारी वेबसाइट का उपयोग करके, आप हमारी गोपनीयता नीति और इसकी शर्तों से अपनी
+            सहमति प्रदान करते हैं। किसी भी प्रश्न के लिए आप{" "}
+            <strong>contact@sachkiraah.in</strong> पर संपर्क कर सकते हैं।
+          </p>
+        </div>
       </div>
     </div>
   );

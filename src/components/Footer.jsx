@@ -8,7 +8,7 @@ export default function Footer() {
   const pathname = usePathname();
 
   // Hide public footer on Admin CMS pages
-  if (pathname?.startsWith("/admin")) {
+  if (pathname?.startsWith("/admin") || pathname?.startsWith("/rajat")) {
     return null;
   }
 
@@ -17,12 +17,15 @@ export default function Footer() {
       <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-12">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
           <div className="md:col-span-5 space-y-4">
-            <BrandLogo variant="dark" />
+            <BrandLogo variant="dark" size="md" />
             <p className="text-[15px] leading-relaxed font-medium text-stone-300 max-w-md pt-1">
               <strong className="text-white font-extrabold">सच की राह</strong>{" "}
-              भारत का एक स्वतंत्र डिजिटल हिंदी समाचार मंच है, जो देश, प्रदेश,
-              सरकारी योजनाओं और आपके शहर की सटीक व तथ्यपरक खबरें आप तक पहुंचाता
+              भारत का एक स्वतंत्र डिजिटल हिंदी समाचार मंच है, जो देश, मध्य प्रदेश,
+              शिक्षा व भर्ती, सरकारी योजनाओं और आपके शहर की सटीक व तथ्यपरक खबरें आप तक पहुंचाता
               है।
+            </p>
+            <p className="text-xs text-stone-400 font-semibold">
+              प्रधान कार्यालय: भानपुरा, जिला मंदसौर, मध्य प्रदेश (458775)
             </p>
           </div>
 
@@ -45,6 +48,14 @@ export default function Footer() {
                   className="hover:text-amber-400 transition"
                 >
                   अपना शहर (स्थानीय समाचार)
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/?category=education"
+                  className="hover:text-amber-400 transition"
+                >
+                  शिक्षा, परीक्षा और भर्ती
                 </Link>
               </li>
               <li>
@@ -106,6 +117,14 @@ export default function Footer() {
                   className="hover:text-amber-400 transition"
                 >
                   अस्वीकरण (Disclaimer)
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/terms"
+                  className="hover:text-amber-400 transition"
+                >
+                  नियम एवं शर्तें (Terms & Conditions)
                 </Link>
               </li>
             </ul>

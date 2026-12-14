@@ -21,6 +21,17 @@ export const CATEGORY_THEMES = {
     pillActive: "bg-indigo-700 text-white border-indigo-700",
     softBg: "bg-indigo-50 text-indigo-800 border-indigo-200",
   },
+  education: {
+    label: "शिक्षा व भर्ती",
+    badgeBg: "bg-purple-700",
+    text: "text-purple-700",
+    hoverText: "hover:text-purple-700",
+    hoverBg: "hover:bg-purple-700",
+    borderTop: "border-t-4 border-t-purple-700",
+    borderLeft: "border-l-4 border-l-purple-700",
+    pillActive: "bg-purple-700 text-white border-purple-700",
+    softBg: "bg-purple-50 text-purple-800 border-purple-200",
+  },
   yojana: {
     label: "सरकारी योजना",
     badgeBg: "bg-emerald-700",
@@ -70,4 +81,24 @@ export function getCategoryTheme(category) {
       softBg: "bg-red-50 text-red-800 border-red-200",
     }
   );
+}
+
+// Helper: Check if Breaking News is within 24 hours
+export function isBreakingActive(article) {
+  if (!article?.isBreaking) return false;
+  const now = Date.now();
+  if (article.breakingExpiresAt) {
+    return new Date(article.breakingExpiresAt).getTime() > now;
+  }
+  if (article.createdAt) {
+    return now - new Date(article.createdAt).getTime() < 24 * 60 * 60 * 1000;
+  }
+  return false;
+}
+
+// Helper: Check if Live News badge is currently active
+export function isLiveActive(article) {
+  if (!article?.isLive) return false;
+  if (!article.liveExpiresAt) return true;
+  return new Date(article.liveExpiresAt).getTime() > Date.now();
 }

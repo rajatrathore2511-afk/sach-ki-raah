@@ -6,17 +6,21 @@ import NewsCard from "@/components/NewsCard";
 import ShareButtons from "@/components/ShareButtons";
 import { getCategoryTheme } from "@/lib/categoryTheme";
 
-// Cache homepage for 60 seconds for 3x faster loading (Admin changes still refresh)
 export const revalidate = 60;
 
-/**
- * Optimizes Cloudinary image URLs automatically (WebP/AVIF + auto quality + 800px width for fast mobile LCP)
- */
 function optimizeCloudinaryUrl(url = "") {
   if (url && url.includes("res.cloudinary.com") && url.includes("/upload/")) {
     return url.replace("/upload/", "/upload/f_auto,q_auto,w_800/");
   }
   return url;
+}
+
+function getISTDateRange(dateStr) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr || "")) return null;
+  const start = new Date(`${dateStr}T00:00:00.000+05:30`);
+  const end = new Date(`${dateStr}T23:59:59.999+05:30`);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
+  return { $gte: start, $lte: end };
 }
 
 function BhaskarHeadline({ title, colorClass }) {
@@ -53,52 +57,64 @@ export default async function HomePage({ searchParams }) {
   const category = resolvedParams?.category || "all";
   const city = resolvedParams?.city || "";
   const search = resolvedParams?.search || "";
+  const date = resolvedParams?.date || "";
 
   await connectDB();
 
-  const query = {};
+  // Exclude drafts from public homepage
+  const query = { status: { $ne: "draft" } };
   if (category && category !== "all") {
     query.category = category;
   }
   if (city) {
     query.city = { $regex: new RegExp(city.trim(), "i") };
   }
+  if (date) {
+    const range = getISTDateRange(date);
+    if (range) {
+      query.createdAt = range;
+    }
+  }
   if (search) {
-    const regex = new RegExp(search.trim(), "i");
-    query.$or = [{ title: regex }, { summary: regex }, { city: regex }];
+    const trimmed = search.trim();
+    const dmyMatch = trimmed.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (dmyMatch && !query.createdAt) {
+      const [, dd, mm, yyyy] = dmyMatch;
+      const isoDate = `${yyyy}-${mm.padStart(2, "0")}-${dd.padStart(2, "0")}`;
+      const range = getISTDateRange(isoDate);
+      if (range) {
+        query.createdAt = range;
+      }
+    } else {
+      const escapedSearch = trimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const regex = new RegExp(escapedSearch, "i");
+      query.$or = [
+        { title: regex },
+        { summary: regex },
+        { city: regex },
+        { tags: regex },
+        { content: regex },
+      ];
+    }
   }
 
-  // Run articles query and dynamic cities query in parallel for fast response
   const [rawArticles, rawCities] = await Promise.all([
     Article.find(query)
       .sort({ createdAt: -1 })
       .limit(30)
       .select(
-        "title slug summary category city featuredImage featuredVideo author isBreaking isFeatured createdAt updatedAt"
+        "title slug summary category city featuredImage featuredVideo author isBreaking breakingExpiresAt isFeatured isLive liveExpiresAt createdAt updatedAt"
       )
       .lean(),
-    Article.distinct("city", { city: { $exists: true, $ne: "" } }),
+    Article.distinct("city", {
+      status: { $ne: "draft" },
+      city: { $exists: true, $ne: "" },
+    }),
   ]);
 
-  const parsedArticles = JSON.parse(JSON.stringify(rawArticles));
+  // Strict newest-first order so latest date news always stays at the top
+  const articles = JSON.parse(JSON.stringify(rawArticles));
 
-  // Lead Story (isFeatured) stays on top ONLY for 24 hours, then automatically moves to normal chronological order
-  const twentyFourHoursAgo = Date.now() - 24 * 60 * 60 * 1000;
-  const activeLeadArticles = [];
-  const normalArticles = [];
-
-  for (const item of parsedArticles) {
-    const itemTime = new Date(item.updatedAt || item.createdAt).getTime();
-    if (item.isFeatured && itemTime >= twentyFourHoursAgo) {
-      activeLeadArticles.push(item);
-    } else {
-      normalArticles.push(item);
-    }
-  }
-
-  const articles = [...activeLeadArticles, ...normalArticles];
-
-  // Clean & deduplicate cities automatically from published news
   const availableCities = Array.from(
     new Set(
       rawCities
@@ -108,7 +124,7 @@ export default async function HomePage({ searchParams }) {
     )
   );
 
-  const isDefaultHome = category === "all" && !city && !search;
+  const isDefaultHome = category === "all" && !city && !search && !date;
   const leadArticle = isDefaultHome && articles.length > 0 ? articles[0] : null;
   const leftColumnArticles = isDefaultHome ? articles.slice(1, 4) : [];
   const rightTrendingArticles = isDefaultHome ? articles.slice(0, 6) : [];
@@ -116,9 +132,17 @@ export default async function HomePage({ searchParams }) {
 
   const activeTheme = getCategoryTheme(category);
 
+  const formattedFilterDate = date
+    ? new Intl.DateTimeFormat("hi-IN", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }).format(new Date(`${date}T12:00:00+05:30`))
+    : "";
+
   return (
     <div className="max-w-[1380px] mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6">
-      {/* Dynamic Local City Quick-Filter Strip (Shows ONLY cities that have published news) */}
+      {/* Dynamic Local City Quick-Filter Strip */}
       {(category === "all" || category === "local") &&
         availableCities.length > 0 && (
           <section className="bg-white border border-slate-200 rounded-xl p-2.5 sm:p-3.5 shadow-2xs flex items-center gap-2 overflow-x-auto no-scrollbar">
@@ -157,13 +181,15 @@ export default async function HomePage({ searchParams }) {
           </section>
         )}
 
-      {/* Filtered / Category Header Banner */}
+      {/* Filtered / Category / Date Header Banner */}
       {!isDefaultHome && (
         <div
           className={`bg-white border border-slate-200 ${activeTheme.borderLeft} rounded-xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-2 shadow-2xs`}
         >
           <h1 className={`text-xl sm:text-3xl font-black ${activeTheme.text}`}>
-            {search
+            {date
+              ? `तारीख: ${formattedFilterDate} की खबरें`
+              : search
               ? `"${search}" के लिए खोज परिणाम`
               : city
               ? `${city} की ताज़ा खबरें`
@@ -195,11 +221,15 @@ export default async function HomePage({ searchParams }) {
                 <div className="divide-y divide-slate-100 space-y-4">
                   {leftColumnArticles.map((item) => {
                     const itemTheme = getCategoryTheme(item.category);
+                    const isItemLive =
+                      item.isLive &&
+                      (!item.liveExpiresAt ||
+                        new Date(item.liveExpiresAt).getTime() > Date.now());
                     return (
                       <article key={item._id} className="pt-4 first:pt-0">
                         <Link
                           href={`/news/${item.slug}`}
-                          className="block aspect-video rounded-lg overflow-hidden bg-slate-900 mb-2.5"
+                          className="block relative aspect-video rounded-lg overflow-hidden bg-slate-900 mb-2.5"
                         >
                           {item.featuredImage ? (
                             <img
@@ -217,6 +247,12 @@ export default async function HomePage({ searchParams }) {
                                 {item.city || itemTheme.label}
                               </span>
                             </div>
+                          )}
+                          {isItemLive && (
+                            <span className="absolute top-2 left-2 inline-flex items-center gap-1 bg-red-600 text-white text-[10px] font-black px-2 py-0.5 rounded shadow">
+                              <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
+                              LIVE
+                            </span>
                           )}
                         </Link>
                         <span
@@ -248,6 +284,10 @@ export default async function HomePage({ searchParams }) {
           >
             {(() => {
               const leadTheme = getCategoryTheme(leadArticle.category);
+              const isLeadLive =
+                leadArticle.isLive &&
+                (!leadArticle.liveExpiresAt ||
+                  new Date(leadArticle.liveExpiresAt).getTime() > Date.now());
               return (
                 <article
                   className={`bg-white rounded-xl border border-slate-200 ${leadTheme.borderTop} overflow-hidden shadow-sm`}
@@ -274,12 +314,20 @@ export default async function HomePage({ searchParams }) {
                         </span>
                       </div>
                     )}
-                    <span
-                      className={`absolute top-3 left-3 inline-flex items-center gap-1.5 ${leadTheme.badgeBg} text-white text-xs sm:text-sm font-extrabold px-3 py-1 rounded shadow`}
-                    >
-                      <Sparkles className="w-3.5 h-3.5" />
-                      प्रमुख खबर • {leadTheme.label}
-                    </span>
+                    <div className="absolute top-3 left-3 flex items-center gap-2">
+                      {isLeadLive && (
+                        <span className="inline-flex items-center gap-1.5 bg-red-600 text-white text-xs sm:text-sm font-black px-3 py-1 rounded shadow">
+                          <span className="w-2 h-2 rounded-full bg-white animate-ping" />
+                          LIVE
+                        </span>
+                      )}
+                      <span
+                        className={`inline-flex items-center gap-1.5 ${leadTheme.badgeBg} text-white text-xs sm:text-sm font-extrabold px-3 py-1 rounded shadow`}
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        प्रमुख खबर • {leadTheme.label}
+                      </span>
+                    </div>
                   </Link>
 
                   <div className="p-4 sm:p-6">

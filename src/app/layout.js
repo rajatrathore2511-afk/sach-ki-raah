@@ -11,15 +11,17 @@ const devanagariFont = Noto_Sans_Devanagari({
   display: "swap",
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://sachkiraah.in";
+
 export const metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://sachkiraah.in"),
+  metadataBase: new URL(SITE_URL),
   other: {
     "google-adsense-account": "ca-pub-1991954220892008",
   },
   icons: {
     icon: [
       { url: "/icon.png", type: "image/png", sizes: "192x192" },
-      { url: "/logo.png", type: "image/png", sizes: "512x512" },
+      { url: "/icon.png", type: "image/png", sizes: "512x512" },
     ],
     shortcut: ["/icon.png"],
     apple: [{ url: "/icon.png", sizes: "180x180", type: "image/png" }],
@@ -29,7 +31,7 @@ export const metadata = {
     template: "%s | सच की राह",
   },
   description:
-    "सच की राह (sachkiraah.in) पर पढ़ें देश, मध्य प्रदेश, अपना शहर, सरकारी योजनाओं और टेक्नोलॉजी की सबसे तेज़ और विश्वसनीय हिंदी खबरें।",
+    "सच की राह (sachkiraah.in) पर पढ़ें देश, मध्य प्रदेश, अपना शहर, शिक्षा व भर्ती, सरकारी योजनाओं और टेक्नोलॉजी की सबसे तेज़ और विश्वसनीय हिंदी खबरें।",
   keywords: [
     "Hindi News",
     "Sach Ki Raah",
@@ -37,6 +39,7 @@ export const metadata = {
     "MP News",
     "Mandsaur News",
     "Bhanpura News",
+    "MP Police Constable Exam",
     "Sarkari Yojana Hindi",
     "Breaking News Hindi",
   ],
@@ -47,8 +50,8 @@ export const metadata = {
     images: [
       {
         url: "/logo.png",
-        width: 512,
-        height: 512,
+        width: 1200,
+        height: 630,
         alt: "सच की राह (Sach Ki Raah)",
       },
     ],
@@ -56,43 +59,88 @@ export const metadata = {
   robots: {
     index: true,
     follow: true,
-    "max-image-preview": "large", // Required for Google Discover eligibility
+    "max-image-preview": "large",
   },
 };
 
-// Cache breaking news for 60 seconds for faster page loads
 export const revalidate = 60;
 
-async function getBreakingHeadlines() {
+async function getHeaderData() {
   try {
     await connectDB();
-    const breaking = await Article.find({ isBreaking: true })
+    const now = new Date();
+    const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+
+    const breaking = await Article.find({
+      status: { $ne: "draft" },
+      isBreaking: true,
+      $or: [
+        { breakingExpiresAt: { $gt: now } },
+        { breakingExpiresAt: null, createdAt: { $gte: twentyFourHoursAgo } },
+      ],
+    })
       .sort({ createdAt: -1 })
       .limit(5)
       .select("title slug")
       .lean();
-    return JSON.parse(JSON.stringify(breaking));
+
+    const activeCategories = await Article.distinct("category", {
+      status: { $ne: "draft" },
+    });
+
+    return {
+      breakingHeadlines: JSON.parse(JSON.stringify(breaking)),
+      activeCategories,
+    };
   } catch (error) {
-    return [];
+    return { breakingHeadlines: [], activeCategories: null };
   }
 }
 
 export default async function RootLayout({ children }) {
-  const breakingHeadlines = await getBreakingHeadlines();
+  const { breakingHeadlines, activeCategories } = await getHeaderData();
+
+  const organizationSchema = {
+    "@context": "https://schema.org",
+    "@type": "NewsMediaOrganization",
+    name: "सच की राह (Sach Ki Raah)",
+    alternateName: "Sach Ki Raah",
+    url: SITE_URL,
+    logo: {
+      "@type": "ImageObject",
+      url: `${SITE_URL}/icon.png`,
+      width: 512,
+      height: 512,
+    },
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Bhanpura, Mandsaur",
+      addressRegion: "Madhya Pradesh",
+      postalCode: "458775",
+      addressCountry: "IN",
+    },
+  };
 
   return (
     <html lang="hi">
-      <head>
+      <body
+        className={`${devanagariFont.className} bg-[#F6F3EC] text-slate-900 antialiased flex flex-col min-h-screen`}
+      >
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(organizationSchema),
+          }}
+        />
         <script
           async
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1991954220892008"
           crossOrigin="anonymous"
-        ></script>
-      </head>
-      <body
-        className={`${devanagariFont.className} bg-[#F6F3EC] text-slate-900 antialiased flex flex-col min-h-screen`}
-      >
-        <Navbar breakingHeadlines={breakingHeadlines} />
+        />
+        <Navbar
+          breakingHeadlines={breakingHeadlines}
+          activeCategories={activeCategories}
+        />
         <main className="flex-grow">{children}</main>
         <Footer />
       </body>

@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { MapPin, Clock, Video } from "lucide-react";
 import ShareButtons from "./ShareButtons";
-import { getCategoryTheme } from "@/lib/categoryTheme";
+import { getCategoryTheme, isLiveActive } from "@/lib/categoryTheme";
 
 export default function NewsCard({ article }) {
   const theme = getCategoryTheme(article.category);
   const cleanTitle = (article.title || "").replace(/[:：\s]+$/, "");
+  const liveNow = isLiveActive(article);
 
   const formattedDate = new Intl.DateTimeFormat("hi-IN", {
     day: "numeric",
@@ -40,11 +41,19 @@ export default function NewsCard({ article }) {
             </div>
           )}
 
-          <span
-            className={`absolute top-3 left-3 ${theme.badgeBg} text-white text-xs font-extrabold px-2.5 py-0.5 rounded shadow`}
-          >
-            {theme.label}
-          </span>
+          <div className="absolute top-3 left-3 flex items-center gap-1.5">
+            {liveNow && (
+              <span className="inline-flex items-center gap-1 bg-red-600 text-white text-[11px] font-black px-2 py-0.5 rounded shadow">
+                <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
+                LIVE
+              </span>
+            )}
+            <span
+              className={`${theme.badgeBg} text-white text-xs font-extrabold px-2.5 py-0.5 rounded shadow`}
+            >
+              {theme.label}
+            </span>
+          </div>
 
           {article.featuredVideo && (
             <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 bg-black/80 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow">
