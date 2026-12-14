@@ -7,8 +7,7 @@ import BrandLogo from "./BrandLogo";
 export default function Footer() {
   const pathname = usePathname();
 
-  // Hide public footer on Admin CMS pages
-  if (pathname?.startsWith("/admin") || pathname?.startsWith("/rajat")) {
+  if (pathname?.startsWith("/admin")) {
     return null;
   }
 
@@ -20,12 +19,9 @@ export default function Footer() {
             <BrandLogo variant="dark" size="md" />
             <p className="text-[15px] leading-relaxed font-medium text-stone-300 max-w-md pt-1">
               <strong className="text-white font-extrabold">सच की राह</strong>{" "}
-              भारत का एक स्वतंत्र डिजिटल हिंदी समाचार मंच है, जो देश, मध्य प्रदेश,
-              शिक्षा व भर्ती, सरकारी योजनाओं और आपके शहर की सटीक व तथ्यपरक खबरें आप तक पहुंचाता
-              है।
-            </p>
-            <p className="text-xs text-stone-400 font-semibold">
-              प्रधान कार्यालय: भानपुरा, जिला मंदसौर, मध्य प्रदेश (458775)
+              भारत का एक स्वतंत्र डिजिटल हिंदी समाचार मंच है, जो देश, अपना शहर,
+              शिक्षा व भर्ती, सरकारी योजनाओं, टेक्नोलॉजी और बिज़नेस की सटीक व तथ्यपरक खबरें
+              आप तक पहुंचाता है।
             </p>
           </div>
 
@@ -71,7 +67,7 @@ export default function Footer() {
                   href="/?category=tech"
                   className="hover:text-amber-400 transition"
                 >
-                  टेक्नोलॉजी और ऑटोमोबाइल
+                  टेक &amp; ऑटो
                 </Link>
               </li>
               <li>
@@ -124,7 +120,7 @@ export default function Footer() {
                   href="/terms"
                   className="hover:text-amber-400 transition"
                 >
-                  नियम एवं शर्तें (Terms & Conditions)
+                  नियम एवं शर्तें (Terms &amp; Conditions)
                 </Link>
               </li>
             </ul>

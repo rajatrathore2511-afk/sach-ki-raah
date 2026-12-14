@@ -23,8 +23,11 @@ export default function ContactPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="bg-stone-50 border border-stone-200 rounded-xl p-5 space-y-2">
             <h2 className="text-base font-extrabold text-slate-900">
-              संपादकीय एवं सहायता (Editorial & Support)
+              संपादकीय एवं सहायता (Editorial &amp; Support)
             </h2>
+            <p className="text-sm">
+              <strong>संपादकीय विभाग:</strong> संपादकीय मंडल, सच की राह
+            </p>
             <p className="text-sm">
               <strong>ईमेल:</strong>{" "}
               <a
@@ -47,10 +50,10 @@ export default function ContactPage() {
               प्रधान संपादकीय कार्यालय
             </h2>
             <p className="text-sm">
-              <strong>स्थान:</strong> मंदसौर
+              <strong>पता:</strong> भानपुरा, जिला मंदसौर, मध्य प्रदेश — 458775
             </p>
             <p className="text-sm">
-              <strong>राज्य:</strong> मध्य प्रदेश, भारत (पिन कोड: 458775)
+              <strong>देश:</strong> भारत
             </p>
             <p className="text-sm text-slate-500">
               शिकायत निवारण (Grievance): किसी भी सामग्री संबंधी आपत्ति के लिए विषय में
