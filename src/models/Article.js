@@ -39,9 +39,13 @@ const ArticleSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["published", "draft"],
+      enum: ["published", "draft", "trash"],
       default: "published",
       index: true,
+    },
+    deletedAt: {
+      type: Date,
+      default: null,
     },
     city: {
       type: String,

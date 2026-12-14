@@ -24,9 +24,22 @@ export async function PUT(request, { params }) {
     if (body.summary !== undefined) updateData.summary = body.summary.slice(0, 320);
     if (body.content !== undefined) updateData.content = body.content;
     if (body.category !== undefined) updateData.category = body.category;
+
     if (body.status !== undefined) {
-      updateData.status = body.status === "draft" ? "draft" : "published";
+      if (body.status === "trash") {
+        updateData.status = "trash";
+        updateData.deletedAt = now;
+        updateData.isBreaking = false;
+        updateData.isLive = false;
+      } else if (body.status === "draft") {
+        updateData.status = "draft";
+        updateData.deletedAt = null;
+      } else {
+        updateData.status = "published";
+        updateData.deletedAt = null;
+      }
     }
+
     if (body.city !== undefined) updateData.city = body.city;
     if (body.featuredImage !== undefined) updateData.featuredImage = body.featuredImage;
     if (body.featuredVideo !== undefined) updateData.featuredVideo = body.featuredVideo;
@@ -125,7 +138,7 @@ export async function DELETE(request, { params }) {
 
     return NextResponse.json({
       success: true,
-      message: "खबर सफलतापूर्वक हटा दी गई",
+      message: "खबर स्थायी रूप से हटा दी गई",
     });
   } catch (error) {
     return NextResponse.json(

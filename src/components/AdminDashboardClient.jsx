@@ -34,6 +34,7 @@ import {
   Calendar,
   Sparkles,
   Layers,
+  RotateCcw,
 } from "lucide-react";
 import { isBreakingActive, isLiveActive } from "@/lib/categoryTheme";
 
@@ -93,7 +94,7 @@ export default function AdminDashboardClient({ initialArticles = [] }) {
   const [liveUpdates, setLiveUpdates] = useState([]);
   const [newLiveNote, setNewLiveNote] = useState("");
 
-  // Smart Delete / Move to Draft Modal state
+  // Smart Delete / Move to Draft / Trash Modal state
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [modalActionLoading, setModalActionLoading] = useState(false);
 
@@ -122,17 +123,27 @@ export default function AdminDashboardClient({ initialArticles = [] }) {
     return cleaned.split(/\s+/).filter(Boolean).length;
   }, [content]);
 
-  // Quick Stats
+  // Quick Stats (Trash articles are excluded from live/total views until restored)
   const stats = useMemo(() => {
-    const publishedArticles = articles.filter((a) => a.status !== "draft");
-    const draftCount = articles.filter((a) => a.status === "draft").length;
-    const totalViews = articles.reduce((sum, a) => sum + (a.views || 0), 0);
+    const activeArticles = articles.filter((a) => a.status !== "trash");
+    const publishedArticles = activeArticles.filter(
+      (a) => a.status !== "draft"
+    );
+    const draftCount = activeArticles.filter(
+      (a) => a.status === "draft"
+    ).length;
+    const trashCount = articles.filter((a) => a.status === "trash").length;
+    const totalViews = activeArticles.reduce(
+      (sum, a) => sum + (a.views || 0),
+      0
+    );
     const breakingCount = publishedArticles.filter((a) =>
       isBreakingActive(a)
     ).length;
     return {
       publishedCount: publishedArticles.length,
       draftCount,
+      trashCount,
       totalViews,
       breakingCount,
     };
@@ -141,9 +152,20 @@ export default function AdminDashboardClient({ initialArticles = [] }) {
   // Filtered articles list
   const filteredArticles = useMemo(() => {
     return articles.filter((art) => {
-      const artStatus = art.status === "draft" ? "draft" : "published";
-      const matchesStatus =
-        filterStatus === "all" || artStatus === filterStatus;
+      const artStatus =
+        art.status === "trash"
+          ? "trash"
+          : art.status === "draft"
+          ? "draft"
+          : "published";
+
+      let matchesStatus = false;
+      if (filterStatus === "all") {
+        matchesStatus = artStatus !== "trash";
+      } else {
+        matchesStatus = artStatus === filterStatus;
+      }
+
       const matchesCat =
         filterCategory === "all" || art.category === filterCategory;
 
@@ -649,7 +671,7 @@ ${cleanSummary}
     }
   };
 
-  const handlePublishFromDraft = async (article) => {
+  const handlePublishOrRestore = async (article, wasTrash = false) => {
     try {
       const res = await fetch(
         `/api/articles/${encodeURIComponent(article.slug)}`,
@@ -669,7 +691,9 @@ ${cleanSummary}
       );
       setStatusMessage({
         type: "success",
-        text: "ड्राफ्ट खबर अब लाइव प्रकाशित हो गई है!",
+        text: wasTrash
+          ? "खबर Trash से वापस (Restore) लाइव प्रकाशित हो गई है!"
+          : "ड्राफ्ट खबर अब लाइव प्रकाशित हो गई है!",
       });
       router.refresh();
     } catch (error) {
@@ -722,12 +746,62 @@ ${cleanSummary}
     }
   };
 
-  const handlePermanentDeleteFromModal = async () => {
+  // Soft Delete: Move to Trash so you can see deleted news history & restore anytime
+  const handleMoveToTrashFromModal = async () => {
     if (!deleteTarget) return;
     setModalActionLoading(true);
     try {
       const res = await fetch(
         `/api/articles/${encodeURIComponent(deleteTarget.slug)}`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: "trash" }),
+        }
+      );
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || "Failed to move to trash");
+      }
+
+      if (editingSlug === deleteTarget.slug) {
+        resetForm();
+      }
+
+      setArticles((prev) =>
+        prev.map((item) =>
+          item.slug === deleteTarget.slug ? data.article : item
+        )
+      );
+      setStatusMessage({
+        type: "success",
+        text: "खबर को Trash (डिलीट लिस्ट) में भेज दिया गया है। आप कभी भी Trash टैब में जाकर देख या Restore कर सकते हैं।",
+      });
+      setDeleteTarget(null);
+      router.refresh();
+    } catch (error) {
+      setStatusMessage({
+        type: "error",
+        text: error.message || "Trash में भेजने में समस्या आई।",
+      });
+    } finally {
+      setModalActionLoading(false);
+    }
+  };
+
+  // Permanent Delete (Only from Trash tab)
+  const handlePermanentDelete = async (article) => {
+    if (
+      !window.confirm(
+        `क्या आप "${article.title}" को हमेशा के लिए डिलीट करना चाहते हैं? इसके बाद यह वापस नहीं आएगी।`
+      )
+    ) {
+      return;
+    }
+
+    try {
+      const res = await fetch(
+        `/api/articles/${encodeURIComponent(article.slug)}`,
         {
           method: "DELETE",
         }
@@ -738,26 +812,17 @@ ${cleanSummary}
         throw new Error(data.message || "Failed to delete article");
       }
 
-      if (editingSlug === deleteTarget.slug) {
-        resetForm();
-      }
-
-      setArticles((prev) =>
-        prev.filter((item) => item.slug !== deleteTarget.slug)
-      );
+      setArticles((prev) => prev.filter((item) => item.slug !== article.slug));
       setStatusMessage({
         type: "success",
         text: "खबर स्थायी रूप से डिलीट कर दी गई।",
       });
-      setDeleteTarget(null);
       router.refresh();
     } catch (error) {
       setStatusMessage({
         type: "error",
         text: error.message || "खबर हटाने में समस्या आई।",
       });
-    } finally {
-      setModalActionLoading(false);
     }
   };
 
@@ -785,9 +850,6 @@ ${cleanSummary}
                 <h1 className="text-base sm:text-lg font-black tracking-tight text-white">
                   सच की राह — न्यूज़रूम CMS
                 </h1>
-                {/* <span className="hidden sm:inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30"> */}
-                  {/* PRO EDITOR */}
-                {/* </span> */}
               </div>
               <p className="text-[11px] text-slate-400">
                 संपादकीय नियंत्रण केंद्र • प्रकाशन, ड्राफ्ट व लाइव कवरेज
@@ -1467,15 +1529,17 @@ ${cleanSummary}
             <div className="p-5 border-b border-slate-100 space-y-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base sm:text-lg font-black text-slate-900">
-                  सभी खबरें ({filteredArticles.length})
+                  {filterStatus === "trash"
+                    ? `डिलीट की गई खबरें / Trash (${filteredArticles.length})`
+                    : `सभी खबरें (${filteredArticles.length})`}
                 </h2>
 
-                {/* Status Tabs */}
+                {/* Status Tabs including Trash */}
                 <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-extrabold">
                   <button
                     type="button"
                     onClick={() => setFilterStatus("all")}
-                    className={`px-2.5 py-1 rounded-lg transition ${
+                    className={`px-2 py-1 rounded-lg transition ${
                       filterStatus === "all"
                         ? "bg-white text-slate-900 shadow-2xs"
                         : "text-slate-600"
@@ -1486,7 +1550,7 @@ ${cleanSummary}
                   <button
                     type="button"
                     onClick={() => setFilterStatus("published")}
-                    className={`px-2.5 py-1 rounded-lg transition ${
+                    className={`px-2 py-1 rounded-lg transition ${
                       filterStatus === "published"
                         ? "bg-white text-emerald-700 shadow-2xs"
                         : "text-slate-600"
@@ -1497,13 +1561,24 @@ ${cleanSummary}
                   <button
                     type="button"
                     onClick={() => setFilterStatus("draft")}
-                    className={`px-2.5 py-1 rounded-lg transition ${
+                    className={`px-2 py-1 rounded-lg transition ${
                       filterStatus === "draft"
                         ? "bg-white text-amber-700 shadow-2xs"
                         : "text-slate-600"
                     }`}
                   >
                     ड्राफ्ट ({stats.draftCount})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFilterStatus("trash")}
+                    className={`px-2 py-1 rounded-lg transition ${
+                      filterStatus === "trash"
+                        ? "bg-red-600 text-white shadow-2xs"
+                        : "text-red-600 hover:bg-red-50"
+                    }`}
+                  >
+                    Trash ({stats.trashCount})
                   </button>
                 </div>
               </div>
@@ -1584,13 +1659,18 @@ ${cleanSummary}
             {filteredArticles.length === 0 ? (
               <div className="py-14 text-center text-sm text-slate-500 space-y-2">
                 <ImageIcon className="w-10 h-10 text-slate-300 mx-auto" />
-                <p>कोई खबर नहीं मिली।</p>
+                <p>
+                  {filterStatus === "trash"
+                    ? "Trash में अभी कोई डिलीट की गई खबर नहीं है।"
+                    : "कोई खबर नहीं मिली।"}
+                </p>
               </div>
             ) : (
               <div className="p-4 space-y-3 max-h-[900px] overflow-y-auto">
                 {filteredArticles.map((article) => {
                   const isBeingEdited = editingSlug === article.slug;
                   const isDraft = article.status === "draft";
+                  const isTrash = article.status === "trash";
                   const breakingNow = isBreakingActive(article);
                   const liveNow = isLiveActive(article);
 
@@ -1604,11 +1684,22 @@ ${cleanSummary}
                       }).format(new Date(article.createdAt))
                     : "";
 
+                  const formattedDeletedDate = article.deletedAt
+                    ? new Intl.DateTimeFormat("hi-IN", {
+                        day: "numeric",
+                        month: "short",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      }).format(new Date(article.deletedAt))
+                    : "";
+
                   return (
                     <div
                       key={article._id}
                       className={`p-3 rounded-xl border transition space-y-2.5 ${
-                        isBeingEdited
+                        isTrash
+                          ? "border-red-200 bg-red-50/40"
+                          : isBeingEdited
                           ? "border-amber-400 bg-amber-50/70"
                           : isDraft
                           ? "border-slate-300 bg-slate-100/80"
@@ -1633,6 +1724,11 @@ ${cleanSummary}
 
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
+                            {isTrash && (
+                              <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-red-600 text-white">
+                                DELETED
+                              </span>
+                            )}
                             {isDraft && (
                               <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-800 text-amber-300">
                                 DRAFT
@@ -1649,91 +1745,129 @@ ${cleanSummary}
                           <h3 className="text-sm font-extrabold text-slate-900 line-clamp-2 leading-snug">
                             {article.title}
                           </h3>
+
+                          {isTrash && formattedDeletedDate && (
+                            <p className="text-[11px] font-bold text-red-700">
+                              डिलीट किया गया: {formattedDeletedDate}
+                            </p>
+                          )}
                         </div>
                       </div>
 
                       {/* Bottom Action Toolbar */}
                       <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          {!isDraft ? (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => handleToggleLive(article)}
-                                className={`text-[10px] font-black px-2 py-1 rounded-md transition ${
-                                  liveNow
-                                    ? "bg-red-600 text-white animate-pulse"
-                                    : "bg-slate-100 text-slate-600 hover:bg-red-50 hover:text-red-700"
-                                }`}
-                              >
-                                {liveNow ? "🔴 LIVE ON" : "+ LIVE"}
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => handleToggleBreaking(article)}
-                                className={`text-[10px] font-bold px-2 py-1 rounded-md transition ${
-                                  breakingNow
-                                    ? "bg-amber-500 text-white"
-                                    : "bg-slate-100 text-slate-600 hover:bg-amber-50 hover:text-amber-700"
-                                }`}
-                              >
-                                {breakingNow ? "BREAKING ON" : "+ BREAKING"}
-                              </button>
-                            </>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => handlePublishFromDraft(article)}
-                              className="text-[10px] font-extrabold px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white transition"
-                            >
-                              Publish करें
-                            </button>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-1 shrink-0">
-                          {!isDraft && (
+                        {isTrash ? (
+                          <>
                             <button
                               type="button"
                               onClick={() =>
-                                handleCopySingleNewsWhatsApp(article)
+                                handlePublishOrRestore(article, true)
                               }
-                              title="WhatsApp मैसेज कॉपी करें"
-                              className="p-1.5 rounded-lg text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition"
+                              className="inline-flex items-center gap-1 text-[11px] font-extrabold px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition"
                             >
-                              <Share2 className="w-3.5 h-3.5" />
+                              <RotateCcw className="w-3.5 h-3.5" />
+                              <span>Restore करें (वापस लाइव)</span>
                             </button>
-                          )}
 
-                          <button
-                            type="button"
-                            onClick={() => handleStartEdit(article)}
-                            title="खबर संपादित करें"
-                            className="p-1.5 rounded-lg text-amber-700 bg-amber-50 hover:bg-amber-100 transition"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => handlePermanentDelete(article)}
+                              className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg bg-red-100 hover:bg-red-600 text-red-700 hover:text-white transition"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>हटाएं</span>
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              {!isDraft ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleLive(article)}
+                                    className={`text-[10px] font-black px-2 py-1 rounded-md transition ${
+                                      liveNow
+                                        ? "bg-red-600 text-white animate-pulse"
+                                        : "bg-slate-100 text-slate-600 hover:bg-red-50 hover:text-red-700"
+                                    }`}
+                                  >
+                                    {liveNow ? "🔴 LIVE ON" : "+ LIVE"}
+                                  </button>
 
-                          <a
-                            href={`/news/${article.slug}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title="खबर देखें"
-                            className="p-1.5 rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 transition"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </a>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleToggleBreaking(article)
+                                    }
+                                    className={`text-[10px] font-bold px-2 py-1 rounded-md transition ${
+                                      breakingNow
+                                        ? "bg-amber-500 text-white"
+                                        : "bg-slate-100 text-slate-600 hover:bg-amber-50 hover:text-amber-700"
+                                    }`}
+                                  >
+                                    {breakingNow
+                                      ? "BREAKING ON"
+                                      : "+ BREAKING"}
+                                  </button>
+                                </>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handlePublishOrRestore(article, false)
+                                  }
+                                  className="text-[10px] font-extrabold px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white transition"
+                                >
+                                  Publish करें
+                                </button>
+                              )}
+                            </div>
 
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget(article)}
-                            title="ड्राफ्ट में भेजें या डिलीट करें"
-                            className="p-1.5 rounded-lg text-red-600 bg-red-50 hover:bg-red-100 transition"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                            <div className="flex items-center gap-1 shrink-0">
+                              {!isDraft && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleCopySingleNewsWhatsApp(article)
+                                  }
+                                  title="WhatsApp मैसेज कॉपी करें"
+                                  className="p-1.5 rounded-lg text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition"
+                                >
+                                  <Share2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+
+                              <button
+                                type="button"
+                                onClick={() => handleStartEdit(article)}
+                                title="खबर संपादित करें"
+                                className="p-1.5 rounded-lg text-amber-700 bg-amber-50 hover:bg-amber-100 transition"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+
+                              <a
+                                href={`/news/${article.slug}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="खबर देखें"
+                                className="p-1.5 rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 transition"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </a>
+
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTarget(article)}
+                                title="ड्राफ्ट या Trash में भेजें"
+                                className="p-1.5 rounded-lg text-red-600 bg-red-50 hover:bg-red-100 transition"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </>
+                        )}
                       </div>
                     </div>
                   );
@@ -1744,7 +1878,7 @@ ${cleanSummary}
         </div>
       </div>
 
-      {/* Smart Delete / Move to Draft Modal */}
+      {/* Smart Delete / Move to Draft / Move to Trash Modal */}
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-2xs">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
@@ -1781,11 +1915,11 @@ ${cleanSummary}
               <button
                 type="button"
                 disabled={modalActionLoading}
-                onClick={handlePermanentDeleteFromModal}
+                onClick={handleMoveToTrashFromModal}
                 className="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white font-extrabold py-3 px-4 rounded-xl transition disabled:opacity-60"
               >
                 <Trash2 className="w-4 h-4" />
-                <span>स्थायी रूप से डिलीट करें (Permanent Delete)</span>
+                <span>डिलीट करें (Trash लिस्ट में सुरक्षित रहेगा)</span>
               </button>
 
               <button

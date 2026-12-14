@@ -20,7 +20,7 @@ function getISTDateRange(dateStr) {
   const start = new Date(`${dateStr}T00:00:00.000+05:30`);
   const end = new Date(`${dateStr}T23:59:59.999+05:30`);
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
-  return { $gte: start, $lte: end };
+  return { $gte: start,$lte: end };
 }
 
 function BhaskarHeadline({ title, colorClass }) {
@@ -61,8 +61,8 @@ export default async function HomePage({ searchParams }) {
 
   await connectDB();
 
-  // Exclude drafts from public homepage
-  const query = { status: { $ne: "draft" } };
+  // Exclude drafts and trash from public homepage
+  const query = { status: { $nin: ["draft", "trash"] } };
   if (category && category !== "all") {
     query.category = category;
   }
@@ -107,8 +107,8 @@ export default async function HomePage({ searchParams }) {
       )
       .lean(),
     Article.distinct("city", {
-      status: { $ne: "draft" },
-      city: { $exists: true, $ne: "" },
+      status: { $nin: ["draft", "trash"] },
+      city: { $exists: true,$ne: "" },
     }),
   ]);
 

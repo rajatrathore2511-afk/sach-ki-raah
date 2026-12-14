@@ -10,7 +10,10 @@ export async function generateMetadata({ params }) {
   const decodedSlug = decodeURIComponent(resolvedParams.slug);
 
   await connectDB();
-  const article = await Article.findOne({ slug: decodedSlug }).lean();
+  const article = await Article.findOne({
+    slug: decodedSlug,
+    status: { $ne: "trash" },
+  }).lean();
 
   if (!article) {
     return { title: "खबर नहीं मिली" };
@@ -28,7 +31,7 @@ export async function generateMetadata({ params }) {
       : [article.category, article.city, "सच की राह"],
     alternates: { canonical: url },
     robots:
-      article.status === "draft"
+      article.status === "draft" || article.status === "trash"
         ? { index: false, follow: false }
         : { index: true, follow: true },
     openGraph: {
@@ -64,7 +67,7 @@ export default async function SingleArticlePage({ params }) {
   await connectDB();
 
   const rawArticle = await Article.findOneAndUpdate(
-    { slug: decodedSlug },
+    { slug: decodedSlug, status: { $ne: "trash" } },
     { $inc: { views: 1 } },
     { returnDocument: "after" }
   ).lean();
@@ -77,7 +80,7 @@ export default async function SingleArticlePage({ params }) {
 
   const rawNextStories = await Article.find({
     _id: { $ne: article._id },
-    status: { $ne: "draft" },
+    status: { $nin: ["draft", "trash"] },
   })
     .sort({ createdAt: -1 })
     .limit(4)
@@ -87,7 +90,7 @@ export default async function SingleArticlePage({ params }) {
 
   const rawTrending = await Article.find({
     _id: { $ne: article._id },
-    status: { $ne: "draft" },
+    status: { $nin: ["draft", "trash"] },
   })
     .sort({ views: -1, createdAt: -1 })
     .limit(6)
