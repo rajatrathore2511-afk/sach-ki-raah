@@ -6,18 +6,16 @@ import Script from "next/script";
 export default function TrackingScripts() {
   const pathname = usePathname();
 
-  // Admin panel par AdSense aur Analytics/GTM load nahi honge (AdSense policy & clean stats ke liye best)
-  if (pathname?.startsWith("/admin")) {
+  // Admin panel par AdSense aur Analytics/GTM load nahi honge
+  if (pathname?.startsWith("/admin") || pathname?.startsWith("/rajat")) {
     return null;
   }
 
   return (
     <>
-      {/* Google AdSense Auto Ads / Verification Script */}
-      <Script
-        id="google-adsense-script"
+      {/* Plain script tag without data-nscript attribute so AdSense warning never appears */}
+      <script
         async
-        strategy="afterInteractive"
         src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1991954220892008"
         crossOrigin="anonymous"
       />

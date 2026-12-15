@@ -114,7 +114,7 @@ export default function Navbar({
     return null;
   }
 
-  // Only show categories that have at least 1 published article (so no category ever looks empty)
+  // Only show categories that have at least 1 published article
   const visibleCategories = Array.isArray(activeCategories)
     ? ALL_NAV_CATEGORIES.filter(
         (cat) => cat.id === "all" || activeCategories.includes(cat.id)
@@ -126,6 +126,7 @@ export default function Navbar({
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: "Asia/Kolkata",
   }).format(new Date());
 
   const handleSearch = (e) => {
@@ -165,7 +166,7 @@ export default function Navbar({
           <div className="max-w-[1380px] mx-auto px-6 flex items-center justify-between">
             <div className="flex items-center gap-2 font-medium">
               <Calendar className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span>{todayHindi}</span>
+              <span suppressHydrationWarning>{todayHindi}</span>
             </div>
             <div className="flex items-center gap-1.5 text-stone-300 font-semibold">
               <MapPin className="w-3.5 h-3.5 text-red-400 shrink-0" />
@@ -174,7 +175,7 @@ export default function Navbar({
           </div>
         </div>
 
-        {/* MOBILE HEADER: Smooth touch targets + Horizontal Logo */}
+        {/* MOBILE HEADER */}
         <div className="lg:hidden px-3 py-2 flex items-center justify-between gap-2">
           <button
             type="button"
@@ -203,7 +204,7 @@ export default function Navbar({
           </button>
         </div>
 
-        {/* Mobile Quick Horizontal Category Scroll Strip (For fast 1-thumb mobile browsing) */}
+        {/* Mobile Quick Horizontal Category Scroll Strip */}
         <div className="lg:hidden border-t border-stone-100 bg-white/80 px-2.5 py-1.5 overflow-x-auto no-scrollbar flex items-center gap-1.5">
           {visibleCategories.map((cat) => (
             <Link
@@ -260,7 +261,7 @@ export default function Navbar({
           </div>
         )}
 
-        {/* DESKTOP HEADER: Horizontal Logo + Dynamic Categories + Search + Calendar Icon */}
+        {/* DESKTOP HEADER */}
         <div className="hidden lg:flex max-w-[1380px] mx-auto px-6 py-2.5 items-center justify-between gap-4">
           <div className="shrink-0">
             <BrandLogo size="md" />
@@ -361,7 +362,12 @@ export default function Navbar({
               <div className="p-4 bg-slate-900 text-white flex items-center justify-between">
                 <div>
                   <p className="font-black text-base">सच की राह</p>
-                  <p className="text-[11px] text-amber-300 mt-0.5">{todayHindi}</p>
+                  <p
+                    suppressHydrationWarning
+                    className="text-[11px] text-amber-300 mt-0.5"
+                  >
+                    {todayHindi}
+                  </p>
                 </div>
                 <button
                   type="button"
