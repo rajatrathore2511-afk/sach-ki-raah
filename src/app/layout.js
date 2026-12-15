@@ -2,6 +2,7 @@ import { Noto_Sans_Devanagari } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import TrackingScripts from "@/components/TrackingScripts";
 import { connectDB } from "@/lib/mongodb";
 import Article from "@/models/Article";
 
@@ -73,7 +74,7 @@ async function getHeaderData() {
     const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
     const breaking = await Article.find({
-      status: { $ne: "draft" },
+      status: { $nin: ["draft", "trash"] },
       isBreaking: true,
       $or: [
         { breakingExpiresAt: { $gt: now } },
@@ -86,7 +87,7 @@ async function getHeaderData() {
       .lean();
 
     const activeCategories = await Article.distinct("category", {
-      status: { $ne: "draft" },
+      status: { $nin: ["draft", "trash"] },
     });
 
     return {
@@ -133,24 +134,7 @@ export default async function RootLayout({ children }) {
             __html: JSON.stringify(organizationSchema),
           }}
         />
-        <script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1991954220892008"
-          crossOrigin="anonymous"
-        />
-        <script
-          async
-          src="https://www.googletagmanager.com/gtm.js?id=GTM-W2G75XW2"
-        />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-            `,
-          }}
-        />
+        <TrackingScripts />
         <Navbar
           breakingHeadlines={breakingHeadlines}
           activeCategories={activeCategories}
