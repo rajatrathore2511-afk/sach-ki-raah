@@ -78,16 +78,6 @@ export default async function SingleArticlePage({ params }) {
 
   const article = JSON.parse(JSON.stringify(rawArticle));
 
-  const rawNextStories = await Article.find({
-    _id: { $ne: article._id },
-    status: { $nin: ["draft", "trash"] },
-  })
-    .sort({ createdAt: -1 })
-    .limit(4)
-    .lean();
-
-  const nextArticlesQueue = JSON.parse(JSON.stringify(rawNextStories));
-
   const rawTrending = await Article.find({
     _id: { $ne: article._id },
     status: { $nin: ["draft", "trash"] },
@@ -128,7 +118,7 @@ export default async function SingleArticlePage({ params }) {
       />
       <InfiniteArticleReader
         initialArticle={article}
-        nextArticlesQueue={nextArticlesQueue}
+        nextArticlesQueue={[]}
         trendingArticles={trendingArticles}
       />
     </>

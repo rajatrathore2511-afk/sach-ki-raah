@@ -8,7 +8,7 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-export async function POST(request) {
+export async function POST() {
   try {
     const admin = await verifyAdminRequest();
     if (!admin) {
@@ -18,44 +18,28 @@ export async function POST(request) {
       );
     }
 
-    const formData = await request.formData();
-    const file = formData.get("file");
+    const timestamp = Math.round(new Date().getTime() / 1000);
+    const folder = "sach-ki-raah";
 
-    if (!file) {
-      return NextResponse.json(
-        { success: false, message: "कोई फाइल नहीं चुनी गई" },
-        { status: 400 }
-      );
-    }
-
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-
-    const result = await new Promise((resolve, reject) => {
-      const uploadStream = cloudinary.uploader.upload_stream(
-        {
-          folder: "sach-ki-raah",
-          resource_type: "auto", // Supports both Images and Mobile Videos (MP4/MOV/WebM)
-        },
-        (error, result) => {
-          if (error) reject(error);
-          else resolve(result);
-        }
-      );
-      uploadStream.end(buffer);
-    });
+    const signature = cloudinary.utils.api_sign_request(
+      { timestamp, folder },
+      process.env.CLOUDINARY_API_SECRET
+    );
 
     return NextResponse.json({
       success: true,
-      url: result.secure_url,
-      resourceType: result.resource_type,
+      timestamp,
+      signature,
+      folder,
+      cloudName: process.env.CLOUDINARY_CLOUD_NAME,
+      apiKey: process.env.CLOUDINARY_API_KEY,
     });
   } catch (error) {
-    console.error("Cloudinary Upload Error:", error);
+    console.error("Cloudinary Signature Error:", error);
     return NextResponse.json(
       {
         success: false,
-        message: error?.message || "Cloudinary अपलोड में त्रुटि हुई",
+        message: error?.message || "Cloudinary सिग्नेचर बनाने में त्रुटि हुई",
       },
       { status: 500 }
     );

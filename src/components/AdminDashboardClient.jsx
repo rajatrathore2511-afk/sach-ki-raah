@@ -83,6 +83,7 @@ export default function AdminDashboardClient({ initialArticles = [] }) {
   const [featuredImage, setFeaturedImage] = useState("");
   const [featuredVideo, setFeaturedVideo] = useState("");
   const [imageCaption, setImageCaption] = useState("");
+  const [videoCaption, setVideoCaption] = useState("");
   const [author, setAuthor] = useState("सच की राह ब्यूरो");
   const [tags, setTags] = useState("");
   const [isBreaking, setIsBreaking] = useState(false);
@@ -123,7 +124,7 @@ export default function AdminDashboardClient({ initialArticles = [] }) {
     return cleaned.split(/\s+/).filter(Boolean).length;
   }, [content]);
 
-  // Quick Stats (Trash articles are excluded from live/total views until restored)
+  // Quick Stats
   const stats = useMemo(() => {
     const activeArticles = articles.filter((a) => a.status !== "trash");
     const publishedArticles = activeArticles.filter(
@@ -251,6 +252,7 @@ ${cleanSummary}
     setFeaturedImage("");
     setFeaturedVideo("");
     setImageCaption("");
+    setVideoCaption("");
     setAuthor("सच की राह ब्यूरो");
     setTags("");
     setIsBreaking(false);
@@ -271,6 +273,7 @@ ${cleanSummary}
     setFeaturedImage(article.featuredImage || "");
     setFeaturedVideo(article.featuredVideo || "");
     setImageCaption(article.imageCaption || "");
+    setVideoCaption(article.videoCaption || "");
     setAuthor(article.author || "सच की राह ब्यूरो");
     setTags(Array.isArray(article.tags) ? article.tags.join(", ") : "");
     setIsBreaking(isBreakingActive(article));
@@ -368,7 +371,7 @@ ${cleanSummary}
   const insertVideoTagIntoContent = (videoUrl) => {
     const captionInput =
       window.prompt(
-        "इस वीडियो का कैप्शन लिखें (उदाहरण: घटनास्थल का वीडियो):",
+        "इस वीडियो का कैप्शन लिखे:",
         "वीडियो रिपोर्ट"
       ) || "";
 
@@ -409,20 +412,38 @@ ${cleanSummary}
     setLiveUpdates((prev) => prev.filter((_, idx) => idx !== indexToRemove));
   };
 
+  // Direct Browser-to-Cloudinary Signed Upload (Bypasses Vercel 4.5MB limit completely)
   const uploadMediaToCloudinary = async (file) => {
+    const sigRes = await fetch("/api/upload", { method: "POST" });
+    const sigData = await sigRes.json();
+
+    if (!sigRes.ok || !sigData.success) {
+      throw new Error(sigData.message || "Upload authorization failed");
+    }
+
     const formData = new FormData();
     formData.append("file", file);
+    formData.append("api_key", sigData.apiKey);
+    formData.append("timestamp", String(sigData.timestamp));
+    formData.append("signature", sigData.signature);
+    formData.append("folder", sigData.folder);
 
-    const res = await fetch("/api/upload", {
-      method: "POST",
-      body: formData,
-    });
+    const uploadRes = await fetch(
+      `https://api.cloudinary.com/v1_1/${sigData.cloudName}/auto/upload`,
+      {
+        method: "POST",
+        body: formData,
+      }
+    );
 
-    const data = await res.json();
-    if (!res.ok || !data.success) {
-      throw new Error(data.message || "Media upload failed");
+    const uploadData = await uploadRes.json();
+    if (!uploadRes.ok || !uploadData.secure_url) {
+      throw new Error(
+        uploadData?.error?.message || "Cloudinary upload failed"
+      );
     }
-    return data.url;
+
+    return uploadData.secure_url;
   };
 
   const handleImageUpload = async (e) => {
@@ -470,7 +491,7 @@ ${cleanSummary}
       setFeaturedVideo(url);
       setStatusMessage({
         type: "success",
-        text: "मोबाइल वीडियो Cloudinary पर अपलोड हो गया!",
+        text: "मोबाइल वीडियो सीधे Cloudinary पर अपलोड हो गया!",
       });
     } catch (error) {
       setStatusMessage({
@@ -508,6 +529,14 @@ ${cleanSummary}
     const file = e.target.files?.[0];
     if (!file) return;
 
+    if (file.size > 90 * 1024 * 1024) {
+      setStatusMessage({
+        type: "error",
+        text: "वीडियो फाइल 90MB से छोटी होनी चाहिए।",
+      });
+      return;
+    }
+
     setInlineVideoUploading(true);
     setStatusMessage({ type: "", text: "" });
 
@@ -544,6 +573,11 @@ ${cleanSummary}
         ]
       : liveUpdates;
 
+    const combinedCaption =
+      imageCaption.trim() && videoCaption.trim()
+        ? `${imageCaption.trim()} | वीडियो: ${videoCaption.trim()}`
+        : imageCaption.trim() || videoCaption.trim();
+
     try {
       const endpoint = editingSlug
         ? `/api/articles/${encodeURIComponent(editingSlug)}`
@@ -562,7 +596,8 @@ ${cleanSummary}
           city,
           featuredImage,
           featuredVideo,
-          imageCaption,
+          imageCaption: combinedCaption,
+          videoCaption,
           author,
           tags,
           isBreaking,
@@ -746,7 +781,6 @@ ${cleanSummary}
     }
   };
 
-  // Soft Delete: Move to Trash so you can see deleted news history & restore anytime
   const handleMoveToTrashFromModal = async () => {
     if (!deleteTarget) return;
     setModalActionLoading(true);
@@ -789,7 +823,6 @@ ${cleanSummary}
     }
   };
 
-  // Permanent Delete (Only from Trash tab)
   const handlePermanentDelete = async (article) => {
     if (
       !window.confirm(
@@ -1091,7 +1124,7 @@ ${cleanSummary}
                 </div>
               </div>
 
-              {/* Section 2: Media Studio (Image + Video) */}
+              {/* Section 2: Media Studio (Image + Video with separate captions) */}
               <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 space-y-4">
                 <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-700">
                   <Layers className="w-4 h-4 text-red-700" />
@@ -1160,12 +1193,12 @@ ${cleanSummary}
                   />
                 </div>
 
-                {/* Featured Mobile Video */}
+                {/* Featured Mobile Video + Video Caption */}
                 <div className="pt-3 border-t border-slate-200/80 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
                       <Video className="w-3.5 h-3.5 text-indigo-700" />
-                      <span>मोबाइल वीडियो (MP4/MOV — वैकल्पिक)</span>
+                      <span>मोबाइल वीडियो (MP4/MOV — 90MB तक सीधा अपलोड)</span>
                     </span>
                     {featuredVideo && (
                       <button
@@ -1186,7 +1219,7 @@ ${cleanSummary}
                         <Video className="w-4 h-4" />
                       )}
                       <span>
-                        {videoUploading ? "अपलोड..." : "वीडियो चुनें"}
+                        {videoUploading ? "अपलोड हो रहा है..." : "वीडियो चुनें"}
                       </span>
                       <input
                         type="file"
@@ -1214,6 +1247,14 @@ ${cleanSummary}
                       className="w-full max-h-52 rounded-xl bg-black border border-indigo-200"
                     />
                   )}
+
+                  <input
+                    type="text"
+                    value={videoCaption}
+                    onChange={(e) => setVideoCaption(e.target.value)}
+                    placeholder="वीडियो कैप्शन / बाइट परिचय"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-indigo-200 bg-white focus:border-indigo-600 focus:outline-none"
+                  />
                 </div>
               </div>
 
@@ -1238,7 +1279,7 @@ ${cleanSummary}
                   </span>
                 </div>
 
-                {/* Unified Editor Container (Toolbar + Textarea) */}
+                {/* Unified Editor Container */}
                 <div className="rounded-2xl border border-slate-300 overflow-hidden focus-within:border-red-600 focus-within:ring-2 focus-within:ring-red-600/10 transition">
                   <div className="flex flex-wrap items-center gap-1.5 px-3 py-2 bg-slate-100 border-b border-slate-200">
                     <button
@@ -1524,7 +1565,7 @@ ${cleanSummary}
             </div>
           </form>
 
-          {/* RIGHT 5 COLUMNS: Newsroom Feed with Thumbnails, Date/Time & Instant Actions */}
+          {/* RIGHT 5 COLUMNS: Newsroom Feed */}
           <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
             <div className="p-5 border-b border-slate-100 space-y-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
