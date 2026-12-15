@@ -78,15 +78,33 @@ export default async function SingleArticlePage({ params }) {
 
   const article = JSON.parse(JSON.stringify(rawArticle));
 
-  const rawTrending = await Article.find({
+  // 1. Pehle usi category ki khabrein laayein
+  const sameCategoryArticles = await Article.find({
     _id: { $ne: article._id },
+    category: article.category,
     status: { $nin: ["draft", "trash"] },
   })
-    .sort({ views: -1, createdAt: -1 })
+    .sort({ createdAt: -1, views: -1 })
     .limit(6)
     .lean();
 
-  const trendingArticles = JSON.parse(JSON.stringify(rawTrending));
+  let combinedRelated = [...sameCategoryArticles];
+
+  // 2. Agar is category mein 6 se kam khabrein hain, toh baaki categories ki trending khabrein jod dein
+  if (combinedRelated.length < 6) {
+    const excludeIds = [article._id, ...combinedRelated.map((item) => item._id)];
+    const fallbackArticles = await Article.find({
+      _id: { $nin: excludeIds },
+      status: { $nin: ["draft", "trash"] },
+    })
+      .sort({ views: -1, createdAt: -1 })
+      .limit(6 - combinedRelated.length)
+      .lean();
+
+    combinedRelated = [...combinedRelated, ...fallbackArticles];
+  }
+
+  const trendingArticles = JSON.parse(JSON.stringify(combinedRelated));
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://sachkiraah.in";
   const articleUrl = `${siteUrl}/news/${encodeURIComponent(article.slug)}`;
