@@ -166,7 +166,7 @@ function RichArticleBody({ content, adSlotId }) {
   );
 }
 
-function LiveTimelineSection({ updates = [] }) {
+function LiveTimelineSection({ updates = [], isLive = false }) {
   if (!Array.isArray(updates) || updates.length === 0) return null;
 
   const sortedUpdates = [...updates].sort(
@@ -174,48 +174,81 @@ function LiveTimelineSection({ updates = [] }) {
   );
 
   return (
-    <div className="mt-7 bg-red-50/50 border border-red-200 rounded-xl p-4 sm:p-6">
-      <div className="flex items-center justify-between border-b border-red-200 pb-3 mb-4">
+    <div
+      className={`mt-7 border rounded-xl p-4 sm:p-6 ${
+        isLive ? "bg-red-50/50 border-red-200" : "bg-slate-50 border-slate-200"
+      }`}
+    >
+      <div
+        className={`flex items-center justify-between border-b pb-3 mb-4 ${
+          isLive ? "border-red-200" : "border-slate-200"
+        }`}
+      >
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 bg-red-600 text-white text-xs font-black px-2.5 py-1 rounded">
-            <span className="w-2 h-2 rounded-full bg-white animate-ping" />
-            LIVE अपडेट्स
-          </span>
-          <span className="text-xs sm:text-sm font-extrabold text-red-900">
-            पल-पल की जानकारी
-          </span>
+          {isLive ? (
+            <>
+              <span className="inline-flex items-center gap-1.5 bg-red-600 text-white text-xs font-black px-2.5 py-1 rounded">
+                <span className="w-2 h-2 rounded-full bg-white animate-ping" />
+                LIVE अपडेट्स
+              </span>
+              <span className="text-xs sm:text-sm font-extrabold text-red-900">
+                पल-पल की जानकारी
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="inline-flex items-center gap-1.5 bg-slate-800 text-white text-xs font-black px-2.5 py-1 rounded">
+                मुख्य अपडेट्स
+              </span>
+              <span className="text-xs sm:text-sm font-extrabold text-slate-700">
+                प्रमुख जानकारी
+              </span>
+            </>
+          )}
         </div>
         <span className="text-xs font-bold text-slate-500">
           कुल अपडेट: {sortedUpdates.length}
         </span>
       </div>
 
-      <div className="relative pl-5 border-l-2 border-red-600 space-y-5">
+      <div
+        className={`relative pl-5 border-l-2 space-y-5 ${
+          isLive ? "border-red-600" : "border-slate-400"
+        }`}
+      >
         {sortedUpdates.map((upd, index) => {
           const timeStr = new Intl.DateTimeFormat("hi-IN", {
             hour: "2-digit",
             minute: "2-digit",
-            day: "numeric",
-            month: "short",
           }).format(new Date(upd.timestamp));
 
           return (
             <div key={upd._id || index} className="relative">
               <span
                 className={`absolute -left-[25px] top-1 w-3 h-3 rounded-full border-2 border-white ${
-                  index === 0 ? "bg-red-600 ring-4 ring-red-200" : "bg-slate-400"
+                  index === 0 && isLive
+                    ? "bg-red-600 ring-4 ring-red-200"
+                    : "bg-slate-400"
                 }`}
               />
-              <div className="flex items-center gap-1.5 text-xs font-extrabold text-red-700 mb-1">
+              <div
+                className={`flex items-center gap-1.5 text-xs font-extrabold mb-1 ${
+                  isLive ? "text-red-700" : "text-slate-600"
+                }`}
+              >
                 <Clock className="w-3.5 h-3.5" />
                 <span>{timeStr}</span>
-                {index === 0 && (
+                {index === 0 && isLive && (
                   <span className="bg-red-100 text-red-800 text-[10px] px-2 py-0.5 rounded-full">
                     नवीनतम
                   </span>
                 )}
               </div>
-              <p className="text-slate-900 text-[15.5px] sm:text-[17px] font-semibold leading-relaxed bg-white p-3.5 rounded-lg border border-red-100 shadow-2xs">
+              <p
+                className={`text-slate-900 text-[15.5px] sm:text-[17px] font-semibold leading-relaxed bg-white p-3.5 rounded-lg border shadow-2xs ${
+                  isLive ? "border-red-100" : "border-slate-200"
+                }`}
+              >
                 {renderFormattedInline(upd.text)}
               </p>
             </div>
@@ -375,7 +408,7 @@ function SingleArticleBlock({ article, isFirst = false, onVisible }) {
         ) : null}
 
         {(liveNow || (article.liveUpdates && article.liveUpdates.length > 0)) && (
-          <LiveTimelineSection updates={article.liveUpdates} />
+          <LiveTimelineSection updates={article.liveUpdates} isLive={liveNow} />
         )}
 
         <RichArticleBody
