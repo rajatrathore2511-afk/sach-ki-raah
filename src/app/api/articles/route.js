@@ -4,30 +4,35 @@ import Article from "@/models/Article";
 import { verifyAdminRequest } from "@/lib/auth";
 
 function createSlug(title, tagsArray = []) {
+  // Sirf asli English words aur numbers nikalein, aage-peeche ke dashes hata dein
   const englishFromTitle = (title || "")
     .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, " ")
+    .replace(/[^a-z0-9\s]/g, " ")
     .trim()
     .replace(/\s+/g, "-")
-    .replace(/-+/g, "-");
+    .replace(/^-+|-+$/g, "");
+
+  // Check karein ki title mein kam se kam 3 English letters (a-z) hain ya nahi
+  const titleHasRealWords = (englishFromTitle.match(/[a-z]/g) || []).length >= 3;
 
   const englishFromTags = Array.isArray(tagsArray)
     ? tagsArray
         .join(" ")
         .toLowerCase()
-        .replace(/[^a-z0-9\s-]/g, " ")
+        .replace(/[^a-z0-9\s]/g, " ")
         .trim()
         .split(/\s+/)
-        .slice(0, 4)
+        .filter(Boolean)
+        .slice(0, 5)
         .join("-")
+        .replace(/^-+|-+$/g, "")
     : "";
 
-  const baseSlug =
-    englishFromTitle.length >= 4
-      ? englishFromTitle
-      : englishFromTags.length >= 3
-      ? englishFromTags
-      : "news";
+  const baseSlug = titleHasRealWords
+    ? englishFromTitle.slice(0, 60).replace(/-+$/g, "")
+    : englishFromTags.length >= 3
+    ? englishFromTags.slice(0, 60).replace(/-+$/g, "")
+    : "news";
 
   const uniqueSuffix = Date.now().toString(36).slice(-5);
   return `${baseSlug}-${uniqueSuffix}`;
