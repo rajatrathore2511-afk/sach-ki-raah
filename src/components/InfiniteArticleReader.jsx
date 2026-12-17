@@ -217,10 +217,18 @@ function LiveTimelineSection({ updates = [], isLive = false }) {
         }`}
       >
         {sortedUpdates.map((upd, index) => {
-          const timeStr = new Intl.DateTimeFormat("hi-IN", {
+          const dateObj = new Date(upd.timestamp);
+
+          const timeOnly = new Intl.DateTimeFormat("hi-IN", {
             hour: "2-digit",
             minute: "2-digit",
-          }).format(new Date(upd.timestamp));
+          }).format(dateObj);
+
+          const dateOnly = new Intl.DateTimeFormat("hi-IN", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          }).format(dateObj);
 
           return (
             <div key={upd._id || index} className="relative">
@@ -231,15 +239,25 @@ function LiveTimelineSection({ updates = [], isLive = false }) {
                     : "bg-slate-400"
                 }`}
               />
-              <div
-                className={`flex items-center gap-1.5 text-xs font-extrabold mb-1 ${
-                  isLive ? "text-red-700" : "text-slate-600"
-                }`}
-              >
-                <Clock className="w-3.5 h-3.5" />
-                <span>{timeStr}</span>
+              <div className="flex flex-wrap items-center gap-1.5 text-xs mb-1">
+                <Clock
+                  className={`w-3.5 h-3.5 ${
+                    isLive ? "text-red-700" : "text-slate-600"
+                  }`}
+                />
+                <span
+                  className={`font-extrabold ${
+                    isLive ? "text-red-700" : "text-slate-700"
+                  }`}
+                >
+                  {timeOnly}
+                </span>
+                <span className="text-slate-300">•</span>
+                <span className="font-semibold text-slate-400">
+                  {dateOnly}
+                </span>
                 {index === 0 && isLive && (
-                  <span className="bg-red-100 text-red-800 text-[10px] px-2 py-0.5 rounded-full">
+                  <span className="bg-red-100 text-red-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">
                     नवीनतम
                   </span>
                 )}
