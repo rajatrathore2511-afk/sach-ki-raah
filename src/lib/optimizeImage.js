@@ -1,0 +1,11 @@
+export function optimizeCloudinaryUrl(url = "", width = 800) {
+  if (!url || typeof url !== "string") return url;
+  if (
+    url.includes("res.cloudinary.com") &&
+    url.includes("/upload/") &&
+    !url.includes("/f_auto,q_auto")
+  ) {
+    return url.replace("/upload/", `/upload/f_auto,q_auto,w_${width}/`);
+  }
+  return url;
+}

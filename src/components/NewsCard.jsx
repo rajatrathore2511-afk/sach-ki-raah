@@ -2,6 +2,7 @@ import Link from "next/link";
 import { MapPin, Clock, Video } from "lucide-react";
 import ShareButtons from "./ShareButtons";
 import { getCategoryTheme, isLiveActive } from "@/lib/categoryTheme";
+import { optimizeCloudinaryUrl } from "@/lib/optimizeImage";
 
 export default function NewsCard({ article }) {
   const theme = getCategoryTheme(article.category);
@@ -25,9 +26,11 @@ export default function NewsCard({ article }) {
         >
           {article.featuredImage ? (
             <img
-              src={article.featuredImage}
+              src={optimizeCloudinaryUrl(article.featuredImage, 600)}
               alt={cleanTitle}
               loading="lazy"
+              width={600}
+              height={338}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             />
           ) : (
