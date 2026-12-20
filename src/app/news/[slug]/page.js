@@ -21,7 +21,7 @@ export async function generateMetadata({ params }) {
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://sachkiraah.in";
   const url = `${siteUrl}/news/${encodeURIComponent(article.slug)}`;
-  const shareImage = article.featuredImage || `${siteUrl}/logo.png`;
+  const shareImage = article.featuredImage || `${siteUrl}/logo.jpg`;
 
   return {
     title: article.title,
@@ -108,7 +108,7 @@ export default async function SingleArticlePage({ params }) {
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://sachkiraah.in";
   const articleUrl = `${siteUrl}/news/${encodeURIComponent(article.slug)}`;
-  const shareImage = article.featuredImage || `${siteUrl}/logo.png`;
+  const shareImage = article.featuredImage || `${siteUrl}/logo.jpg`;
 
   const jsonLd = {
     "@context": "https://schema.org",

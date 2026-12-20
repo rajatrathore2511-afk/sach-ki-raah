@@ -17,7 +17,7 @@ export default function BrandLogo({ size = "md", variant = "light" }) {
         }`}
       >
         <img
-          src="/logo.png"
+          src="/logo.jpg"
           alt="सच की राह - निष्पक्ष • निर्भीक • विश्वसनीय"
           className={`w-auto object-contain ${
             !isDark ? "mix-blend-multiply" : ""
